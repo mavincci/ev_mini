@@ -1,67 +1,37 @@
-import React, { useEffect, useRef, useState } from 'react'; // Import useRef and useState
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { motion } from 'framer-motion'; // Keep Framer Motion for internal tab animations
+import { motion, AnimatePresence } from 'framer-motion';
 import { FaHome, FaBolt, FaQrcode, FaHistory, FaUser } from 'react-icons/fa';
-import { gsap } from 'gsap'; // Import GSAP
 
 const tabs = [
-  { path: '/', icon: <FaHome /> },
-  // { path: '/charging-detail', icon: <FaBolt /> },
-  { path: '/qr-scan', icon: <FaQrcode /> },
-  { path: '/record', icon: <FaHistory /> },
-  { path: '/profile', icon: <FaUser /> },
+  { path: '/', icon: <FaHome />, title: 'Home' },
+  { path: '/charging-detail', icon: <FaBolt />, title: 'Charging' },
+  { path: '/qr-scan', icon: <FaQrcode />, title: 'Scan' },
+  { path: '/record', icon: <FaHistory />, title: 'History' },
+  { path: '/profile', icon: <FaUser />, title: 'Profile' },
 ];
 
 const TabBar = () => {
-  const tabBarRef = useRef(null); // Ref for the tab bar div
+  const tabBarRef = useRef(null);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
-  const initialLoadHandled = useRef(false); // To prevent initial fade-in on refresh
-
-  // Initial animation for the tab bar on mount
-  useEffect(() => {
-    // Only run initial animation if not already handled (e.g., on route change)
-    if (!initialLoadHandled.current) {
-      gsap.fromTo(
-        tabBarRef.current,
-        { y: 100, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', delay: 0.2 }
-      );
-      initialLoadHandled.current = true;
-    }
-  }, []);
 
   // Scroll Logic for TabBar Visibility
   useEffect(() => {
     const handleScroll = () => {
-      // Get current scroll position
       const currentScrollY = window.scrollY;
-      const scrollThreshold = 50; // Pixels to scroll before hiding/showing
+      const scrollThreshold = 100;
+
+      if (Math.abs(currentScrollY - lastScrollY.current) < 10) {
+        return;
+      }
 
       if (currentScrollY > lastScrollY.current && currentScrollY > scrollThreshold) {
-        // Scrolling down and past an initial threshold
         if (isVisible) {
-          // Animate out
-          gsap.to(tabBarRef.current, {
-            y: tabBarRef.current.offsetHeight + 20, // Move completely off screen + a little more
-            opacity: 0,
-            duration: 0.4,
-            ease: 'power3.in',
-            overwrite: true // Prevent conflicting animations
-          });
           setIsVisible(false);
         }
       } else if (currentScrollY < lastScrollY.current) {
-        // Scrolling up
         if (!isVisible) {
-          // Animate in
-          gsap.to(tabBarRef.current, {
-            y: 0,
-            opacity: 1,
-            duration: 0.4,
-            ease: 'power3.out',
-            overwrite: true // Prevent conflicting animations
-          });
           setIsVisible(true);
         }
       }
@@ -69,55 +39,93 @@ const TabBar = () => {
     };
 
     window.addEventListener('scroll', handleScroll);
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, [isVisible]); // Re-run effect if isVisible changes to ensure animation triggers correctly
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isVisible]);
 
   return (
-    <motion.div
-      ref={tabBarRef} // Attach the ref here
-      className="fixed bottom-0 left-0 right-0 z-40
-                 flex justify-around py-4 px-2
-                 rounded-t-3xl border-t border-gray-300 backdrop-blur-xl bg-white/40 mt-16"
-    >
-      {tabs.map((tab) => (
-        <NavLink
-          key={tab.path}
-          to={tab.path}
-          className={({ isActive }) =>
-            `relative flex items-center justify-center p-3 sm:p-4 rounded-full transition-all duration-300 ease-out group
-             ${isActive ? 'text-white' : 'text-gray-600'}`
-          }
-          aria-label={`Maps to ${tab.path.substring(1) || 'Home'}`}
+    <AnimatePresence>
+      {isVisible && (
+        <motion.div
+          ref={tabBarRef}
+          className="fixed bottom-4 left-4 right-4 z-50 flex justify-around items-center py-2 px-4 bg-white/90 backdrop-blur-2xl rounded-2xl shadow-2xl border border-gray-100/50 md:hidden"
+          style={{ boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)' }}
+          initial={{ y: 100, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 100, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 200, damping: 20 }}
         >
-          {({ isActive }) => (
-            <>
-              {isActive && (
-                <motion.div
-                  layoutId="activeTabIndicator"
-                  className="absolute inset-0 rounded-full
-                             bg-gradient-to-br from-green-300 to-teal-400 shadow-lg"
-                  initial={{ scale: 0.8, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                />
+          {tabs.map((tab, index) => (
+            <NavLink
+              key={tab.path}
+              to={tab.path}
+              className={({ isActive }) =>
+                `relative flex flex-col items-center justify-center p-3 w-1/5 rounded-xl transition-all duration-300 group ${
+                  isActive ? 'text-white' : 'text-gray-600 hover:text-emerald-600'
+                }`
+              }
+              aria-label={`Navigate to ${tab.title}`}
+              title={tab.title}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeTabIndicator"
+                      className="absolute inset-0 flex items-center justify-center"
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                    >
+                      <div className="relative w-full h-full">
+                        {/* Main active indicator with curved cutouts */}
+                        <div
+                          className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl"
+                          style={{
+                            clipPath: 'path("M10 0 H60 C65 0, 70 5, 70 10 V40 C70 45, 65 50, 60 50 H40 C38 50, 36 48, 36 46 A10 10 0 0 1 26 46 H10 C5 50, 0 45, 0 40 V10 C0 5, 5 0, 10 0 Z")',
+                            boxShadow: '0 0 15px rgba(16, 185, 129, 0.4)',
+                          }}
+                        />
+                        {/* Left circular cutout */}
+                        <div
+                          className="absolute top-0 left-0 w-3 h-3 bg-white/90 rounded-br-full"
+                          style={{ transform: 'translate(-50%, -50%)' }}
+                        />
+                        {/* Right circular cutout */}
+                        <div
+                          className="absolute top-0 right-0 w-3 h-3 bg-white/90 rounded-bl-full"
+                          style={{ transform: 'translate(50%, -50%)' }}
+                        />
+                      </div>
+                    </motion.div>
+                  )}
+                  <motion.div
+                    className={`relative z-10 text-2xl transition-colors duration-200 ${
+                      isActive ? 'text-white' : 'text-gray-600 group-hover:text-emerald-600'
+                    }`}
+                    whileTap={{ scale: 0.85 }}
+                    whileHover={{ scale: 1.1 }}
+                    animate={{ color: isActive ? '#FFFFFF' : '#4B5563' }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {tab.icon}
+                  </motion.div>
+                  <motion.span
+                    className={`relative z-10 text-xs font-semibold mt-1 ${
+                      isActive ? 'text-white' : 'text-gray-600'
+                    }`}
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1, duration: 0.2 }}
+                  >
+                    {tab.title}
+                  </motion.span>
+                </>
               )}
-              <motion.div
-                className={`relative z-10 text-2xl sm:text-3xl transition-colors duration-300 ease-out
-                           ${isActive ? 'text-white' : 'text-gray-600 group-hover:text-emerald-700'}`}
-                whileTap={{ scale: 0.9 }}
-                animate={{ color: isActive ? '#FFFFFF' : '#4B5563' }}
-                transition={{ duration: 0.2 }}
-              >
-                {tab.icon}
-              </motion.div>
-            </>
-          )}
-        </NavLink>
-      ))}
-    </motion.div>
+            </NavLink>
+          ))}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

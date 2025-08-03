@@ -19,12 +19,13 @@ const QRScan = () => {
   const siteIdFromQuery = params.get('siteId');
   const gunIdFromQuery = params.get('gunId');
 
-  // Mock data variable
+  // Mock data for validation
   const mockQRResponse = {
     statusCode: 200,
     body: {
       siteId: '123',
       gunId: '456',
+      chargePointId: '3', // Matches emulator's serial
       station: {
         id: '123',
         name: 'Downtown Charging Hub',
@@ -35,7 +36,6 @@ const QRScan = () => {
     },
   };
 
-  // Detect WeChat Mini Program environment
   const isWeChatMiniProgram = typeof wx !== 'undefined' && wx.getSystemInfo;
 
   const cleanupVideoAndScanner = () => {
@@ -83,11 +83,8 @@ const QRScan = () => {
       let stream;
       if (isWeChatMiniProgram) {
         console.log('Using WeChat Mini Program camera API.');
-        // WeChat Mini Program camera handling (simplified, requires canvas for ZXing)
         const cameraContext = wx.createCameraContext();
-        // Note: ZXing requires a video or canvas element. WeChat's camera may need a canvas.
-        // For simplicity, assume videoRef is compatible; adjust if needed.
-        stream = { id: 'wechat-camera', active: true }; // Mock stream for compatibility
+        stream = { id: 'wechat-camera', active: true };
         console.log('WeChat camera context initialized:', cameraContext);
       } else {
         console.log('Requesting camera access via getUserMedia...');
@@ -122,7 +119,6 @@ const QRScan = () => {
         videoRef.current.srcObject = stream;
         console.log('Video srcObject set.');
       } else {
-        // For WeChat, assume videoRef is used or replaced with canvas
         console.log('WeChat camera: Assuming videoRef compatibility.');
       }
 
@@ -197,7 +193,6 @@ const QRScan = () => {
                   setCameraReady(false);
                 } else {
                   console.warn(`Suppressed scanning error: ${err.name || err.message || 'undefined'}`);
-                  // Silent retry for NotFoundException, FormatException2, ChecksumException2, t, and undefined
                 }
               }
             });
@@ -243,11 +238,28 @@ const QRScan = () => {
       const validateQR = async () => {
         try {
           console.log('Validating QR code:', scannedData);
-          const response = mockQRResponse;
+          // Parse QR code (serial=3 or /d/powerd-by-monta?model=E-Emulator&serial=3)
+          let chargePointId;
+          if (scannedData.includes('serial=')) {
+            const urlParams = new URLSearchParams(scannedData.includes('?') ? scannedData.split('?')[1] : scannedData);
+            chargePointId = urlParams.get('serial');
+          } else {
+            throw new Error('Invalid QR code format');
+          }
+
+          if (!chargePointId) {
+            throw new Error('No serial found in QR code');
+          }
+
+          console.log('Extracted chargePointId:', chargePointId);
+          const response = {
+            ...mockQRResponse,
+            body: { ...mockQRResponse.body, chargePointId }
+          };
 
           if (response.statusCode === 200) {
-            const { siteId, gunId } = response.body;
-            console.log('QR validation successful:', { siteId, gunId });
+            const { siteId, gunId, chargePointId: qrChargePointId } = response.body;
+            console.log('QR validation successful:', { siteId, gunId, chargePointId: qrChargePointId });
 
             if (siteIdFromQuery && gunIdFromQuery) {
               if (siteIdFromQuery !== siteId || gunIdFromQuery !== gunId) {
@@ -265,8 +277,8 @@ const QRScan = () => {
 
             setTimeout(() => {
               if (mountedRef.current) {
-                console.log('Navigating to charging-detail:', { siteId, gunId });
-                navigate(`/charging-detail/${siteId}?gunId=${gunId}`);
+                console.log('Navigating to charging-detail:', { siteId, gunId, chargePointId });
+                navigate(`/charging-detail/${siteId}?gunId=${gunId}&chargePointId=${chargePointId}`);
               }
             }, 2000);
           } else {

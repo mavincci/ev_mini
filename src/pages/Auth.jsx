@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { FaEye, FaEyeSlash, FaSpinner } from 'react-icons/fa';
 import { signup, signin } from '../services/api';
 
 const Auth = ({ setIsAuthenticated }) => {
@@ -22,7 +23,6 @@ const Auth = ({ setIsAuthenticated }) => {
   const phoneInputRef = useRef(null);
   const passwordInputRef = useRef(null);
 
-  // Debugging: Log device and browser info on mount
   useEffect(() => {
     const userAgent = navigator.userAgent;
     const isMobile = /Mobi|Android/i.test(userAgent);
@@ -35,6 +35,7 @@ const Auth = ({ setIsAuthenticated }) => {
       screenHeight: window.screen.height,
       online: navigator.onLine,
     });
+    if (phoneInputRef.current) phoneInputRef.current.focus();
   }, []);
 
   const handleInputChange = (e) => {
@@ -57,7 +58,7 @@ const Auth = ({ setIsAuthenticated }) => {
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters long';
+      newErrors.password = 'Password must be at least 8 characters';
     }
 
     if (mode === 'signup') {
@@ -153,11 +154,11 @@ const Auth = ({ setIsAuthenticated }) => {
       });
       let errorMessage = 'An unexpected error occurred.';
       if (error.code === 'ERR_NETWORK') {
-        errorMessage = 'Network error. Please check your connection and try again.';
+        errorMessage = 'Network error. Please check your connection.';
       } else if (error.code === 'ECONNABORTED') {
-        errorMessage = 'Request timed out. Please try again with a stable connection.';
+        errorMessage = 'Request timed out. Please try again.';
       } else if (error.response?.status === 0) {
-        errorMessage = 'CORS error or server unreachable. Please try again later.';
+        errorMessage = 'Server unreachable. Please try again later.';
       } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       }
@@ -184,194 +185,285 @@ const Auth = ({ setIsAuthenticated }) => {
 
   return (
     <motion.div
-      className="p-4 bg-gray-50 min-h-screen flex items-center justify-center"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
+      className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex items-center justify-center p-4 sm:p-6 md:p-8"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.6, ease: 'easeOut' }}
     >
-      <div className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-md">
-        <h2 className="text-2xl font-extrabold text-gray-800 mb-4">
-          {mode === 'signup' ? 'Sign Up' : 'Sign In'}
+      <motion.div
+        className="bg-white rounded-3xl shadow-2xl w-full max-w-md sm:max-w-lg p-6 sm:p-8"
+        initial={{ scale: 0.95, y: 20 }}
+        animate={{ scale: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+      >
+        <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-6 text-center tracking-tight">
+          {mode === 'signup' ? 'Create Account' : 'Welcome Back'}
         </h2>
-        {globalError && (
-          <div
-            className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex justify-between items-center"
-            role="alert"
-            aria-live="assertive"
-          >
-            <span>{globalError}</span>
-            <button
-              onClick={dismissGlobalError}
-              className="text-red-700 hover:text-red-900 text-lg font-bold"
-              aria-label="Dismiss error"
+        <AnimatePresence>
+          {globalError && (
+            <motion.div
+              className="mb-6 p-4 bg-red-50 text-red-700 rounded-xl flex justify-between items-center"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.3 }}
+              role="alert"
+              aria-live="assertive"
             >
-              ×
-            </button>
-          </div>
-        )}
-        <div className="mb-4">
-          <button
+              <span className="text-sm">{globalError}</span>
+              <motion.button
+                onClick={dismissGlobalError}
+                className="text-red-700 hover:text-red-900 font-bold"
+                aria-label="Dismiss error"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                ×
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="mb-6 text-center">
+          <motion.button
             onClick={() => navigate(mode === 'signup' ? '/auth/signin' : '/auth/signup')}
-            className="text-emerald-500 hover:underline"
+            className="text-teal-600 hover:text-teal-700 font-medium text-sm sm:text-base transition-colors duration-200"
             type="button"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
           >
             {mode === 'signup' ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
-          </button>
+          </motion.button>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-gray-700">Phone Number</label>
-            <input
+            <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+            <motion.input
               type="tel"
               name="phoneNumber"
               value={formData.phoneNumber}
               onChange={handleInputChange}
-              className={`w-full p-2 border rounded-lg ${
-                errors.phoneNumber ? 'border-red-500' : 'border-gray-300'
-              } focus:outline-none focus:ring-2 focus:ring-teal-400`}
+              className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                errors.phoneNumber ? 'border-red-400' : 'border-gray-200'
+              }`}
               placeholder="0941420279"
               ref={phoneInputRef}
               aria-invalid={!!errors.phoneNumber}
               aria-describedby={errors.phoneNumber ? 'phoneNumber-error' : undefined}
               autoComplete="tel"
+              whileFocus={{ scale: 1.02 }}
+              whileHover={{ borderColor: '#14b8a6' }}
             />
-            {errors.phoneNumber && (
-              <p id="phoneNumber-error" className="text-red-500 text-sm mt-1">
-                {errors.phoneNumber}
-              </p>
-            )}
+            <AnimatePresence>
+              {errors.phoneNumber && (
+                <motion.p
+                  id="phoneNumber-error"
+                  className="text-red-500 text-xs mt-1"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  {errors.phoneNumber}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
           {mode === 'signup' && (
             <>
               <div>
-                <label className="block text-gray-700">First Name</label>
-                <input
+                <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                <motion.input
                   type="text"
                   name="firstName"
                   value={formData.firstName}
                   onChange={handleInputChange}
-                  className={`w-full p-2 border rounded-lg ${
-                    errors.firstName ? 'border-red-500' : 'border-gray-300'
-                  } focus:outline-none focus:ring-2 focus:ring-teal-400`}
+                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                    errors.firstName ? 'border-red-400' : 'border-gray-200'
+                  }`}
                   placeholder="Michael"
                   aria-invalid={!!errors.firstName}
                   aria-describedby={errors.firstName ? 'firstName-error' : undefined}
                   autoComplete="given-name"
+                  whileFocus={{ scale: 1.02 }}
+                  whileHover={{ borderColor: '#14b8a6' }}
                 />
-                {errors.firstName && (
-                  <p id="firstName-error" className="text-red-500 text-sm mt-1">
-                    {errors.firstName}
-                  </p>
-                )}
+                <AnimatePresence>
+                  {errors.firstName && (
+                    <motion.p
+                      id="firstName-error"
+                      className="text-red-500 text-xs mt-1"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      {errors.firstName}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </div>
               <div>
-                <label className="block text-gray-700">Middle Name</label>
-                <input
+                <label className="block text-sm font-medium text-gray-700 mb-1">Middle Name</label>
+                <motion.input
                   type="text"
                   name="middleName"
                   value={formData.middleName}
                   onChange={handleInputChange}
-                  className="w-full p-2 border rounded-lg border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-400"
+                  className="w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 border-gray-200"
                   placeholder="Abebe"
                   autoComplete="additional-name"
+                  whileFocus={{ scale: 1.02 }}
+                  whileHover={{ borderColor: '#14b8a6' }}
                 />
               </div>
               <div>
-                <label className="block text-gray-700">Last Name</label>
-                <input
+                <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                <motion.input
                   type="text"
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleInputChange}
-                  className={`w-full p-2 border rounded-lg ${
-                    errors.lastName ? 'border-red-500' : 'border-gray-300'
-                  } focus:outline-none focus:ring-2 focus:ring-teal-400`}
+                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                    errors.lastName ? 'border-red-400' : 'border-gray-200'
+                  }`}
                   placeholder="Tesfaye"
                   aria-invalid={!!errors.lastName}
                   aria-describedby={errors.lastName ? 'lastName-error' : undefined}
                   autoComplete="family-name"
+                  whileFocus={{ scale: 1.02 }}
+                  whileHover={{ borderColor: '#14b8a6' }}
                 />
-                {errors.lastName && (
-                  <p id="lastName-error" className="text-red-500 text-sm mt-1">
-                    {errors.lastName}
-                  </p>
-                )}
+                <AnimatePresence>
+                  {errors.lastName && (
+                    <motion.p
+                      id="lastName-error"
+                      className="text-red-500 text-xs mt-1"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      {errors.lastName}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </div>
             </>
           )}
           <div className="relative">
-            <label className="block text-gray-700">Password</label>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              value={formData.password}
-              onChange={handleInputChange}
-              className={`w-full p-2 border rounded-lg ${
-                errors.password ? 'border-red-500' : 'border-gray-300'
-              } focus:outline-none focus:ring-2 focus:ring-teal-400`}
-              placeholder="********"
-              ref={passwordInputRef}
-              aria-invalid={!!errors.password}
-              aria-describedby={errors.password ? 'password-error' : undefined}
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            />
-            <button
-              type="button"
-              onClick={toggleShowPassword}
-              className="absolute right-2 top-9 text-gray-500 hover:text-gray-700"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? '🙈' : '👁️'}
-            </button>
-            {errors.password && (
-              <p id="password-error" className="text-red-500 text-sm mt-1">
-                {errors.password}
-              </p>
-            )}
+            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <div className="relative">
+              <motion.input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                value={formData.password}
+                onChange={handleInputChange}
+                className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                  errors.password ? 'border-red-400' : 'border-gray-200'
+                }`}
+                placeholder="********"
+                ref={passwordInputRef}
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'password-error' : undefined}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                whileFocus={{ scale: 1.02 }}
+                whileHover={{ borderColor: '#14b8a6' }}
+              />
+              <motion.button
+                type="button"
+                onClick={toggleShowPassword}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                {showPassword ? <FaEyeSlash size={20} /> : <FaEye size={20} />}
+              </motion.button>
+            </div>
+            <AnimatePresence>
+              {errors.password && (
+                <motion.p
+                  id="password-error"
+                  className="text-red-500 text-xs mt-1"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  {errors.password}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
           {mode === 'signup' && (
             <div className="relative">
-              <label className="block text-gray-700">Confirm Password</label>
-              <input
-                type={showConfirmPassword ? 'text' : 'password'}
-                name="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={handleInputChange}
-                className={`w-full p-2 border rounded-lg ${
-                  errors.confirmPassword ? 'border-red-500' : 'border-gray-300'
-                } focus:outline-none focus:ring-2 focus:ring-teal-400`}
-                placeholder="********"
-                aria-invalid={!!errors.confirmPassword}
-                aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
-                autoComplete="new-password"
-              />
-              <button
-                type="button"
-                onClick={toggleShowConfirmPassword}
-                className="absolute right-2 top-9 text-gray-500 hover:text-gray-700"
-                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-              >
-                {showConfirmPassword ? '🙈' : '👁️'}
-              </button>
-              {errors.confirmPassword && (
-                <p id="confirmPassword-error" className="text-red-500 text-sm mt-1">
-                  {errors.confirmPassword}
-                </p>
-              )}
+              <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+              <div className="relative">
+                <motion.input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleInputChange}
+                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                    errors.confirmPassword ? 'border-red-400' : 'border-gray-200'
+                  }`}
+                  placeholder="********"
+                  aria-invalid={!!errors.confirmPassword}
+                  aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
+                  autoComplete="new-password"
+                  whileFocus={{ scale: 1.02 }}
+                  whileHover={{ borderColor: '#14b8a6' }}
+                />
+                <motion.button
+                  type="button"
+                  onClick={toggleShowConfirmPassword}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                >
+                  {showConfirmPassword ? <FaEyeSlash size={20} /> : <FaEye size={20} />}
+                </motion.button>
+              </div>
+              <AnimatePresence>
+                {errors.confirmPassword && (
+                  <motion.p
+                    id="confirmPassword-error"
+                    className="text-red-500 text-xs mt-1"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {errors.confirmPassword}
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </div>
           )}
           <motion.button
             type="submit"
             disabled={isLoading}
-            className={`w-full px-6 py-3 bg-gradient-to-br from-green-300 to-teal-400 text-white rounded-lg text-lg font-bold shadow-md hover:from-green-400 hover:to-teal-500 transition-all duration-300 ${
-              isLoading ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'
+            className={`w-full py-3 px-6 bg-gradient-to-r from-teal-400 to-cyan-500 text-white rounded-xl font-semibold text-lg shadow-md hover:from-teal-500 hover:to-cyan-600 transition-all duration-300 flex items-center justify-center ${
+              isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-lg'
             }`}
+            whileHover={{ scale: isLoading ? 1 : 1.05 }}
             whileTap={{ scale: isLoading ? 1 : 0.95 }}
+            transition={{ duration: 0.2 }}
           >
-            {isLoading ? 'Processing...' : mode === 'signup' ? 'Sign Up' : 'Sign In'}
+            {isLoading ? (
+              <>
+                <FaSpinner className="animate-spin mr-2" size={20} />
+                Processing...
+              </>
+            ) : mode === 'signup' ? (
+              'Sign Up'
+            ) : (
+              'Sign In'
+            )}
           </motion.button>
         </form>
-      </div>
+      </motion.div>
     </motion.div>
   );
 };

@@ -9,6 +9,7 @@ const ChargingDetail = () => {
   const params = new URLSearchParams(location.search);
   const siteId = id || params.get('siteId');
   const gunId = params.get('gunId');
+  const chargePointId = params.get('chargePointId');
 
   const handleClose = () => {
     navigate('/');
@@ -18,7 +19,7 @@ const ChargingDetail = () => {
     navigate('/qr-scan');
   };
 
-  if (!siteId || !gunId) {
+  if (!siteId || !gunId || !chargePointId) {
     return (
       <div className="flex flex-col items-center justify-center h-screen text-gray-800">
         <p className="text-xl font-semibold mb-4">No charging data available.</p>
@@ -33,7 +34,7 @@ const ChargingDetail = () => {
     );
   }
 
-  return <ChargingModal siteId={siteId} gunId={gunId} onClose={handleClose} />;
+  return <ChargingModal siteId={siteId} gunId={gunId} chargePointId={chargePointId} onClose={handleClose} />;
 };
 
 export default ChargingDetail;

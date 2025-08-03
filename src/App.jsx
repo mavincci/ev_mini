@@ -9,6 +9,11 @@ import QRScan from './pages/QRScan';
 import Record from './pages/Record';
 import Profile from './pages/Profile';
 import Auth from './pages/Auth';
+import Settings from './pages/Settings';
+import Messages from './pages/Messages';
+import Support from './pages/Support';
+import Feedback from './pages/Feedback';
+import Recharge from './pages/Recharge';
 
 class ErrorBoundary extends React.Component {
   state = { hasError: false, error: null };
@@ -66,7 +71,7 @@ const App = () => {
       <Sidebar onToggle={handleSidebarToggle} />
 
       <motion.div
-        className="flex-1 flex flex-col"
+        className="flex flex-col lg:h-full sm:h-[85vh] w-full overflow-y-scroll"
         style={{ marginLeft: window.innerWidth >= 768 ? mainContentMargin : '0px' }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -110,6 +115,46 @@ const App = () => {
             element={
               <ErrorBoundary>
                 {isAuthenticated ? <Record /> : <Navigate to="/auth/signin" />}
+              </ErrorBoundary>
+            }
+          />
+             <Route
+            path="/messages"
+            element={
+              <ErrorBoundary>
+                {isAuthenticated ? <Messages /> : <Navigate to="/auth/signin" />}
+              </ErrorBoundary>
+            }
+          />
+           <Route
+            path="/recharge"
+            element={
+              <ErrorBoundary>
+                {isAuthenticated ? <Recharge /> : <Navigate to="/auth/signin" />}
+              </ErrorBoundary>
+            }
+          />
+            <Route
+            path="/feedback"
+            element={
+              <ErrorBoundary>
+                {isAuthenticated ? <Feedback /> : <Navigate to="/auth/signin" />}
+              </ErrorBoundary>
+            }
+          />
+            <Route
+            path="/support"
+            element={
+              <ErrorBoundary>
+                {isAuthenticated ? <Support /> : <Navigate to="/auth/signin" />}
+              </ErrorBoundary>
+            }
+          />
+           <Route
+            path="/settings"
+            element={
+              <ErrorBoundary>
+                {isAuthenticated ? <Settings /> : <Navigate to="/auth/signin" />}
               </ErrorBoundary>
             }
           />
