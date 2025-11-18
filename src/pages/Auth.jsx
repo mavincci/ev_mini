@@ -226,7 +226,7 @@ const Auth = ({ setIsAuthenticated }) => {
         <div className="mb-6 text-center">
           <motion.button
             onClick={() => navigate(mode === 'signup' ? '/auth/signin' : '/auth/signup')}
-            className="text-teal-600 hover:text-teal-700 font-medium text-sm sm:text-base transition-colors duration-200"
+            className="text-lime-600 hover:text-lime-700 font-medium text-sm sm:text-base transition-colors duration-200"
             type="button"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -242,7 +242,7 @@ const Auth = ({ setIsAuthenticated }) => {
               name="phoneNumber"
               value={formData.phoneNumber}
               onChange={handleInputChange}
-              className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+              className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
                 errors.phoneNumber ? 'border-red-400' : 'border-gray-200'
               }`}
               placeholder="0941420279"
@@ -277,7 +277,7 @@ const Auth = ({ setIsAuthenticated }) => {
                   name="firstName"
                   value={formData.firstName}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
                     errors.firstName ? 'border-red-400' : 'border-gray-200'
                   }`}
                   placeholder="Michael"
@@ -309,7 +309,7 @@ const Auth = ({ setIsAuthenticated }) => {
                   name="middleName"
                   value={formData.middleName}
                   onChange={handleInputChange}
-                  className="w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 border-gray-200"
+                  className="w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 border-gray-200"
                   placeholder="Abebe"
                   autoComplete="additional-name"
                   whileFocus={{ scale: 1.02 }}
@@ -323,7 +323,7 @@ const Auth = ({ setIsAuthenticated }) => {
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
                     errors.lastName ? 'border-red-400' : 'border-gray-200'
                   }`}
                   placeholder="Tesfaye"
@@ -358,7 +358,7 @@ const Auth = ({ setIsAuthenticated }) => {
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
-                className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
                   errors.password ? 'border-red-400' : 'border-gray-200'
                 }`}
                 placeholder="********"
@@ -404,7 +404,7 @@ const Auth = ({ setIsAuthenticated }) => {
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all duration-200 ${
+                  className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
                     errors.confirmPassword ? 'border-red-400' : 'border-gray-200'
                   }`}
                   placeholder="********"
@@ -444,7 +444,7 @@ const Auth = ({ setIsAuthenticated }) => {
           <motion.button
             type="submit"
             disabled={isLoading}
-            className={`w-full py-3 px-6 bg-gradient-to-r from-teal-400 to-cyan-500 text-white rounded-xl font-semibold text-lg shadow-md hover:from-teal-500 hover:to-cyan-600 transition-all duration-300 flex items-center justify-center ${
+            className={`w-full py-3 px-6 bg-gradient-to-r from-lime-400 to-cyan-500 text-white rounded-xl font-semibold text-lg shadow-md hover:from-lime-500 hover:to-cyan-600 transition-all duration-300 flex items-center justify-center ${
               isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-lg'
             }`}
             whileHover={{ scale: isLoading ? 1 : 1.05 }}

@@ -98,10 +98,10 @@ const Recharge = () => {
             {/* Balance and Quick Amounts */}
             <div className="w-full md:w-1/3 flex flex-col gap-4">
               <motion.div
-                className="bg-teal-50 p-4 rounded-xl flex items-center"
+                className="bg-lime-50 p-4 rounded-xl flex items-center"
                 variants={itemVariants}
               >
-                <FaWallet className="text-2xl text-teal-600 mr-3" />
+                <FaWallet className="text-2xl text-lime-600 mr-3" />
                 <div>
                   <p className="text-sm text-gray-600">Current Balance</p>
                   <p className="text-xl font-semibold text-gray-800">{user.balance}</p>
@@ -112,8 +112,8 @@ const Recharge = () => {
                   <motion.button
                     key={amount}
                     onClick={() => handleQuickAmount(amount)}
-                    className={`p-3 rounded-lg bg-gray-100 text-gray-800 font-medium text-sm hover:bg-teal-100 transition-all duration-300
-                      ${formData.amount === amount.toString() ? 'bg-teal-200 text-teal-800 ring-2 ring-teal-300' : ''}`}
+                    className={`p-3 rounded-lg bg-gray-100 text-gray-800 font-medium text-sm hover:bg-lime-100 transition-all duration-300
+                      ${formData.amount === amount.toString() ? 'bg-lime-200 text-lime-800 ring-2 ring-lime-300' : ''}`}
                     variants={itemVariants}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
@@ -150,7 +150,7 @@ const Recharge = () => {
                       </p>
                       <motion.button
                         onClick={handleDownloadReceipt}
-                        className="inline-flex items-center bg-teal-300 text-white px-4 py-2 rounded-lg font-medium hover:bg-teal-400 transition-all duration-300"
+                        className="inline-flex items-center bg-lime-300 text-white px-4 py-2 rounded-lg font-medium hover:bg-lime-400 transition-all duration-300"
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                       >
@@ -177,13 +177,13 @@ const Recharge = () => {
                             value={formData.amount}
                             onChange={handleInputChange}
                             placeholder="Enter amount (e.g., 100.00)"
-                            className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-300 transition-all duration-200"
+                            className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300 transition-all duration-200"
                             required
                           />
                         </div>
                         <motion.button
                           type="submit"
-                          className="w-full bg-slate-950 text-white rounded-lg py-3 text-sm font-medium flex items-center justify-center space-x-2 hover:bg-teal-400 transition-all duration-300 disabled:cursor-not-allowed"
+                          className="w-full bg-slate-950 text-white rounded-lg py-3 text-sm font-medium flex items-center justify-center space-x-2 hover:bg-lime-400 transition-all duration-300 disabled:cursor-not-allowed"
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           disabled={!formData.amount}

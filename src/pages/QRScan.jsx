@@ -336,7 +336,7 @@ const QRScan = () => {
                 setScannedData(null);
                 startScanner();
               }}
-              className="mt-4 px-8 py-3 bg-gradient-to-br from-green-300 to-teal-400 text-white rounded-full text-lg font-bold shadow-md hover:from-green-400 hover:to-teal-500 transition-transform duration-200 active:scale-95 flex items-center"
+              className="mt-4 px-8 py-3 bg-gradient-to-br from-lime-300 to-lime-400 text-white rounded-full text-lg font-bold shadow-md hover:from-lime-400 hover:to-lime-500 transition-transform duration-200 active:scale-95 flex items-center"
             >
               <FaRedo className="mr-2" /> Try Again
             </button>

@@ -102,7 +102,7 @@ const Feedback = () => {
                       className={`text-xl sm:text-2xl mr-3 sm:mr-4 transition-colors duration-200 ${
                         activeSection === type.id
                           ? 'text-white'
-                          : 'text-slate-950 group-hover:text-green-200'
+                          : 'text-slate-950 group-hover:text-lime-200'
                       }`}
                     >
                       <FaComment />
@@ -112,7 +112,7 @@ const Feedback = () => {
                         className={`text-base sm:text-lg font-semibold truncate ${
                           activeSection === type.id
                             ? 'text-white'
-                            : 'text-slate-950 group-hover:text-green-200'
+                            : 'text-slate-950 group-hover:text-lime-200'
                         }`}
                       >
                         {type.title}
@@ -121,7 +121,7 @@ const Feedback = () => {
                         className={`text-xs sm:text-sm truncate ${
                           activeSection === type.id
                             ? 'text-white/80'
-                            : 'text-slate-950/70 group-hover:text-green-200/80'
+                            : 'text-slate-950/70 group-hover:text-lime-200/80'
                         }`}
                       >
                         {type.description}
@@ -132,7 +132,7 @@ const Feedback = () => {
                     className={`text-base sm:text-lg transition-transform duration-200 lg:hidden ${
                       activeSection === type.id
                         ? 'text-white'
-                        : 'text-slate-950 group-hover:text-green-200 group-hover:translate-x-1'
+                        : 'text-slate-950 group-hover:text-lime-200 group-hover:translate-x-1'
                     }`}
                   />
                 </motion.button>
@@ -176,7 +176,7 @@ const Feedback = () => {
                           value={formData.message}
                           onChange={handleInputChange}
                           placeholder="Describe your feedback..."
-                          className="w-full h-24 sm:h-32 bg-white/50 border border-slate-950/20 rounded-lg p-3 text-slate-950 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-teal-300 transition-all duration-200"
+                          className="w-full h-24 sm:h-32 bg-white/50 border border-slate-950/20 rounded-lg p-3 text-slate-950 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-lime-300 transition-all duration-200"
                           required
                         />
                       </div>
@@ -190,12 +190,12 @@ const Feedback = () => {
                           value={formData.contact}
                           onChange={handleInputChange}
                           placeholder="Email or phone number"
-                          className="w-full bg-white/50 border border-slate-950/20 rounded-lg p-3 text-slate-950 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-teal-300 transition-all duration-200"
+                          className="w-full bg-white/50 border border-slate-950/20 rounded-lg p-3 text-slate-950 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-lime-300 transition-all duration-200"
                         />
                       </div>
                       <motion.button
                         onClick={handleSubmit}
-                        className="w-full bg-slate-950 text-white rounded-lg py-3 sm:py-4 text-base sm:text-lg font-semibold flex items-center justify-center space-x-2 transition-all duration-300 hover:bg-teal-300 hover:text-slate-950"
+                        className="w-full bg-slate-950 text-white rounded-lg py-3 sm:py-4 text-base sm:text-lg font-semibold flex items-center justify-center space-x-2 transition-all duration-300 hover:bg-lime-300 hover:text-slate-950"
                         whileTap={{ scale: 0.95 }}
                         whileHover={{ scale: 1.02 }}
                       >

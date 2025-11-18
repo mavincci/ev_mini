@@ -75,28 +75,28 @@ const Messages = () => {
       key={message.id}
       onClick={onClick}
       className={`relative w-full bg-white rounded-xl p-4 flex items-center justify-between cursor-pointer transition-all duration-300
-        ${isActive ? 'ring-2 ring-teal-300 shadow-md' : 'hover:bg-gray-50'}`}
+        ${isActive ? 'ring-2 ring-lime-300 shadow-md' : 'hover:bg-gray-50'}`}
       variants={itemVariants}
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
     >
       <div className="flex items-center w-full space-x-4">
-        <div className={`flex-shrink-0 p-2 rounded-lg ${isActive ? 'bg-teal-100' : 'bg-gray-100'}`}>
-          <FaComment className={isActive ? 'text-teal-600' : 'text-gray-600'} />
+        <div className={`flex-shrink-0 p-2 rounded-lg ${isActive ? 'bg-lime-100' : 'bg-gray-100'}`}>
+          <FaComment className={isActive ? 'text-lime-600' : 'text-gray-600'} />
         </div>
         <div className="flex-1 text-left">
-          <p className={`text-lg font-semibold ${isActive ? 'text-teal-600' : 'text-gray-800'}`}>
+          <p className={`text-lg font-semibold ${isActive ? 'text-lime-600' : 'text-gray-800'}`}>
             {message.title}
           </p>
           <p className="text-sm text-gray-600 line-clamp-2">{message.preview}</p>
           <p className="text-xs text-gray-500">{message.time}</p>
         </div>
         {message.unread && (
-          <span className="bg-teal-100 text-teal-800 text-xs font-medium rounded-full px-2 py-1">
+          <span className="bg-lime-100 text-lime-800 text-xs font-medium rounded-full px-2 py-1">
             New
           </span>
         )}
-        <FaChevronRight className={`text-gray-500 ${isActive ? 'text-teal-600' : ''}`} />
+        <FaChevronRight className={`text-gray-500 ${isActive ? 'text-lime-600' : ''}`} />
       </div>
     </motion.button>
   );
@@ -169,7 +169,7 @@ const Messages = () => {
                       </p>
                       <motion.button
                         onClick={() => handleDownloadMessage(messages.find((msg) => msg.id === activeMessage))}
-                        className="mt-4 inline-flex items-center bg-teal-300 text-white px-4 py-2 rounded-lg font-medium hover:bg-teal-400 transition-all duration-300"
+                        className="mt-4 inline-flex items-center bg-lime-300 text-white px-4 py-2 rounded-lg font-medium hover:bg-lime-400 transition-all duration-300"
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                       >

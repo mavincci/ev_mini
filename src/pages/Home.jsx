@@ -339,7 +339,7 @@ const Home = () => {
               value={search}
               onChange={handleSearch}
               placeholder="Search charging stations or addresses..."
-              className="w-full pl-12 pr-6 py-3 rounded-full border border-gray-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-300 text-base placeholder-gray-400 transition-all duration-300 hover:shadow-md"
+              className="w-full pl-12 pr-6 py-3 rounded-full border border-gray-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-lime-300 text-base placeholder-gray-400 transition-all duration-300 hover:shadow-md"
               aria-label="Search charging stations"
             />
           </div>
@@ -347,7 +347,7 @@ const Home = () => {
             onClick={toggleFilters}
             className={`relative p-3 rounded-full shadow-md transition-all duration-300 ${
               filterCount > 0
-                ? 'bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 border border-transparent'
+                ? 'bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 border border-transparent'
                 : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100'
             }`}
             aria-expanded={showFilters}
@@ -431,7 +431,7 @@ const Home = () => {
                     id="connectorType"
                     value={filters.connectorType}
                     onChange={(e) => handleFilterChange('connectorType', e.target.value)}
-                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-50 shadow-inner focus:outline-none focus:ring-2 focus:ring-teal-300 text-sm"
+                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-50 shadow-inner focus:outline-none focus:ring-2 focus:ring-lime-300 text-sm"
                   >
                     <option value="">All Types</option>
                     {connectorTypes.map((type) => (
@@ -449,7 +449,7 @@ const Home = () => {
                     id="chargeMode"
                     value={filters.chargeMode}
                     onChange={(e) => handleFilterChange('chargeMode', e.target.value)}
-                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-50 shadow-inner focus:outline-none focus:ring-2 focus:ring-teal-300 text-sm"
+                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-50 shadow-inner focus:outline-none focus:ring-2 focus:ring-lime-300 text-sm"
                   >
                     <option value="">All Modes</option>
                     {chargeModes.map((mode) => (
@@ -471,7 +471,7 @@ const Home = () => {
                     step="10"
                     value={filters.power}
                     onChange={(e) => handleFilterChange('power', parseInt(e.target.value))}
-                    className="w-full h-2 bg-gray-200 rounded-lg cursor-pointer accent-teal-300"
+                    className="w-full h-2 bg-gray-200 rounded-lg cursor-pointer accent-lime-300"
                   />
                 </div>
                 <div>
@@ -482,7 +482,7 @@ const Home = () => {
                     id="availability"
                     value={filters.availability}
                     onChange={(e) => handleFilterChange('availability', e.target.value)}
-                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-50 shadow-inner focus:outline-none focus:ring-2 focus:ring-teal-300 text-sm"
+                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-50 shadow-inner focus:outline-none focus:ring-2 focus:ring-lime-300 text-sm"
                   >
                     <option value="">All Statuses</option>
                     {evseStatuses.map((status) => (
@@ -502,7 +502,7 @@ const Home = () => {
                 </button>
                 <button
                   onClick={toggleFilters}
-                  className="px-6 py-3 bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 rounded-lg hover:from-teal-400 hover:to-green-300 transition-colors text-sm font-semibold shadow-md"
+                  className="px-6 py-3 bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 rounded-lg hover:from-lime-400 hover:to-lime-300 transition-colors text-sm font-semibold shadow-md"
                 >
                   Apply
                 </button>
@@ -524,7 +524,7 @@ const Home = () => {
             <p className="text-lg font-semibold mb-4">{mapError}</p>
             <button
               onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 rounded-lg shadow-md hover:from-teal-400 hover:to-green-300 transition-colors text-sm font-semibold"
+              className="px-6 py-3 bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 rounded-lg shadow-md hover:from-lime-400 hover:to-lime-300 transition-colors text-sm font-semibold"
             >
               Retry Loading Map
             </button>
@@ -545,7 +545,7 @@ const Home = () => {
             <AnimatePresence>
               {showList && (
                 <motion.div
-                  className="absolute inset-0 p-6 space-y-4 overflow-y-auto bg-gray-50 scrollbar-thin scrollbar-thumb-teal-300 scrollbar-track-gray-100"
+                  className="absolute inset-0 p-6 space-y-4 overflow-y-auto bg-gray-50 scrollbar-thin scrollbar-thumb-lime-300 scrollbar-track-gray-100"
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
@@ -567,15 +567,15 @@ const Home = () => {
                         <div>
                           <h3 className="font-bold text-xl text-slate-950 mb-2">{station.name}</h3>
                           <p className="text-sm text-gray-600 mb-1 flex items-center">
-                            <FaMapMarkerAlt className="mr-2 text-teal-300" />
+                            <FaMapMarkerAlt className="mr-2 text-lime-300" />
                             <span className="font-medium">{station.address}</span>
                           </p>
                           <p className="text-sm text-gray-600 mb-1 flex items-center">
-                            <FaChargingStation className="mr-2 text-teal-300" />
+                            <FaChargingStation className="mr-2 text-lime-300" />
                             <span
                               className={`font-semibold ${
                                 station.guns.some((gun) => gun.status === 'available')
-                                  ? 'text-green-600'
+                                  ? 'text-lime-600'
                                   : 'text-orange-600'
                               }`}
                             >
@@ -607,13 +607,13 @@ const Home = () => {
                       {isUserLoggedIn ? (
                         <button
                           onClick={clearFilters}
-                          className="mt-4 px-6 py-3 bg-teal-100 text-teal-700 rounded-lg hover:bg-teal-200 transition-colors text-sm font-semibold"
+                          className="mt-4 px-6 py-3 bg-lime-100 text-lime-700 rounded-lg hover:bg-lime-200 transition-colors text-sm font-semibold"
                         >
                           Clear Filters
                         </button>
                       ) : (
                         <p className="mt-4 text-sm">
-                          Please <a href="/login" className="text-teal-600 hover:underline">log in</a> to view charging stations.
+                          Please <a href="/login" className="text-lime-600 hover:underline">log in</a> to view charging stations.
                         </p>
                       )}
                     </div>
@@ -628,7 +628,7 @@ const Home = () => {
       {/* Toggle Map/List View Button */}
       <motion.button
         onClick={toggleView}
-        className="fixed bottom-30 left-1/2 -translate-x-1/2 z-10 px-6 py-3 bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 rounded-full text-sm font-bold shadow-lg hover:from-teal-400 hover:to-green-300 transition-colors flex items-center space-x-2"
+        className="fixed bottom-30 left-1/2 -translate-x-1/2 z-10 px-6 py-3 bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 rounded-full text-sm font-bold shadow-lg hover:from-lime-400 hover:to-lime-300 transition-colors flex items-center space-x-2"
         aria-label={showList ? 'Switch to map view' : 'Switch to list view'}
         initial={{ y: 50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -649,7 +649,7 @@ const Home = () => {
       <AnimatePresence>
         {selectedStation && !selectedGun && (
          <motion.div
-            className="border border-slate-300 max-h-[80vh] mx-auto p-6 fixed inset-x-0 bottom-0 bg-white lg:max-h-[90vh] lg:mb-6 my-auto lg:max-w-[80%] rounded-t-3xl shadow-2xl z-60 overflow-y-auto max-w-4xl scrollbar-thin scrollbar-thumb-teal-300 scrollbar-track-gray-100"
+            className="border border-slate-300 max-h-[80vh] mx-auto p-6 fixed inset-x-0 bottom-0 bg-white lg:max-h-[90vh] lg:mb-6 my-auto lg:max-w-[80%] rounded-t-3xl shadow-2xl z-60 overflow-y-auto max-w-4xl scrollbar-thin scrollbar-thumb-lime-300 scrollbar-track-gray-100"
             // style={{ paddingBottom: 'env(safe-area-inset-bottom, 70px)' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
@@ -678,7 +678,7 @@ const Home = () => {
               <button
                 onClick={() => setActiveTab('stationInfo')}
                 className={`flex-1 px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-                  activeTab === 'stationInfo' ? 'bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 shadow' : 'text-gray-700'
+                  activeTab === 'stationInfo' ? 'bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 shadow' : 'text-gray-700'
                 }`}
               >
                 Info
@@ -686,7 +686,7 @@ const Home = () => {
               <button
                 onClick={() => setActiveTab('chargingGuns')}
                 className={`flex-1 px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-                  activeTab === 'chargingGuns' ? 'bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 shadow' : 'text-gray-700'
+                  activeTab === 'chargingGuns' ? 'bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 shadow' : 'text-gray-700'
                 }`}
               >
                 Connectors
@@ -703,27 +703,27 @@ const Home = () => {
                   className="space-y-4 text-gray-700 text-base"
                 >
                   <p className="flex items-center">
-                    <FaMapMarkerAlt className="mr-3 text-teal-300" />
+                    <FaMapMarkerAlt className="mr-3 text-lime-300" />
                     <span className="font-semibold text-slate-950">{selectedStation.address}</span>
                   </p>
                   <p className="flex items-center">
-                    <FaStar className="mr-3 text-teal-300" />
+                    <FaStar className="mr-3 text-lime-300" />
                     <span className="font-semibold text-slate-950">Distance: {selectedStation.distance} km</span>
                   </p>
                   <p className="flex items-center">
-                    <FaTimes className="mr-3 text-teal-300" />
+                    <FaTimes className="mr-3 text-lime-300" />
                     <span className="font-semibold text-slate-950">Hours: {selectedStation.hours}</span>
                   </p>
                   <p className="flex items-center">
-                    <FaPhone className="mr-3 text-teal-300" />
+                    <FaPhone className="mr-3 text-lime-300" />
                     <span className="font-semibold text-slate-950">Contact: {selectedStation.contact}</span>
                   </p>
                   <p className="flex items-center">
-                    <FaCarBattery className="mr-3 text-teal-300" />
+                    <FaCarBattery className="mr-3 text-lime-300" />
                     <span className="font-semibold text-slate-950">Pricing: {selectedStation.pricing}</span>
                   </p>
                   <p className="flex items-center">
-                    <FaChargingStation className="mr-3 text-teal-300" />
+                    <FaChargingStation className="mr-3 text-lime-300" />
                     <span className="font-semibold text-slate-950">
                       Facilities: {selectedStation.facilities.length ? selectedStation.facilities.join(', ') : 'None'}
                     </span>
@@ -744,7 +744,7 @@ const Home = () => {
                         <li
                           key={gun.id}
                           className={`p-4 rounded-xl shadow-sm border ${
-                            gun.status === 'available' ? 'border-green-200 bg-green-50' : 'border-orange-200 bg-orange-50'
+                            gun.status === 'available' ? 'border-lime-200 bg-lime-50' : 'border-orange-200 bg-orange-50'
                           } flex justify-between items-center cursor-pointer hover:shadow-md transition-all duration-200`}
                           onClick={() => showGunDetails(gun, selectedStation)}
                         >
@@ -757,7 +757,7 @@ const Home = () => {
                             </p>
                             <p
                               className={`text-sm font-medium mt-1 ${
-                                gun.status === 'available' ? 'text-green-600' : 'text-orange-600'
+                                gun.status === 'available' ? 'text-lime-600' : 'text-orange-600'
                               }`}
                             >
                               Status:{' '}
@@ -765,7 +765,7 @@ const Home = () => {
                                 gun.status.charAt(0).toUpperCase() + gun.status.slice(1)}
                             </p>
                           </div>
-                          <FaBolt className="text-2xl text-teal-300" />
+                          <FaBolt className="text-2xl text-lime-300" />
                         </li>
                       ))}
                     </ul>
@@ -798,7 +798,7 @@ const Home = () => {
                 href={`http://maps.google.com/maps?q=${selectedStation.lat},${selectedStation.lng}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 px-6 py-3 bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 rounded-xl text-sm font-semibold shadow-md hover:from-teal-400 hover:to-green-300 transition-colors flex items-center justify-center"
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 rounded-xl text-sm font-semibold shadow-md hover:from-lime-400 hover:to-lime-300 transition-colors flex items-center justify-center"
               >
                 <FaMapMarkerAlt className="mr-2" /> Navigate
               </a>
@@ -811,7 +811,7 @@ const Home = () => {
       <AnimatePresence>
         {selectedGun && selectedStation && (
           <motion.div
-           className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 pt-8 rounded-3xl shadow-2xl z-60 max-h-[85vh] overflow-y-auto max-w-4xl w-full scrollbar-thin scrollbar-thumb-teal-300 scrollbar-track-gray-100"
+           className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 pt-8 rounded-3xl shadow-2xl z-60 max-h-[85vh] overflow-y-auto max-w-4xl w-full scrollbar-thin scrollbar-thumb-lime-300 scrollbar-track-gray-100"
 
             // style={{ paddingBottom: 'env(safe-area-inset-bottom, 70px)' }}
             initial={{ y: '100%' }}
@@ -833,18 +833,18 @@ const Home = () => {
             </div>
             <div className="space-y-4 text-gray-700 text-base">
               <p className="flex items-center">
-                <FaChargingStation className="mr-3 text-teal-300" />
+                <FaChargingStation className="mr-3 text-lime-300" />
                 <span className="font-semibold text-slate-950">Charge Mode: {selectedGun.type}</span>
               </p>
               <p className="flex items-center">
-                <FaBolt className="mr-3 text-teal-300" />
+                <FaBolt className="mr-3 text-lime-300" />
                 <span className="font-semibold text-slate-950">Power: {selectedGun.power} kW</span>
               </p>
               <p className="flex items-center">
-                <FaCarBattery className="mr-3 text-teal-300" />
+                <FaCarBattery className="mr-3 text-lime-300" />
                 <span
                   className={`font-semibold text-slate-950 ${
-                    selectedGun.status === 'available' ? 'text-green-600' : 'text-orange-600'
+                    selectedGun.status === 'available' ? 'text-lime-600' : 'text-orange-600'
                   }`}
                 >
                   Status:{' '}
@@ -853,18 +853,18 @@ const Home = () => {
                 </span>
               </p>
               <p className="flex items-center">
-                <FaStar className="mr-3 text-teal-300" />
+                <FaStar className="mr-3 text-lime-300" />
                 <span className="font-semibold text-slate-950">Connector Type: {selectedGun.connector}</span>
               </p>
               <p className="flex items-center">
-                <FaCarBattery className="mr-3 text-teal-300" />
+                <FaCarBattery className="mr-3 text-lime-300" />
                 <span className="font-semibold text-slate-950">Pricing: {selectedStation.pricing}</span>
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 mt-6">
               <button
                 onClick={() => startCharging(selectedGun, selectedStation)}
-                className={`flex-1 px-6 py-3 bg-gradient-to-r from-teal-300 to-green-200 text-slate-950 rounded-xl text-sm font-semibold shadow-md hover:from-teal-400 hover:to-green-300 transition-colors flex items-center justify-center ${
+                className={`flex-1 px-6 py-3 bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 rounded-xl text-sm font-semibold shadow-md hover:from-lime-400 hover:to-lime-300 transition-colors flex items-center justify-center ${
                   selectedGun.status !== 'available' ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
                 disabled={selectedGun.status !== 'available'}

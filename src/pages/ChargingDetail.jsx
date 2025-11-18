@@ -26,7 +26,7 @@ const ChargingDetail = () => {
         <p className="text-lg mb-8">Please scan a QR code to begin charging.</p>
         <button
           onClick={handleScanQr}
-          className="px-8 py-4 bg-gradient-to-br from-green-400 to-teal-500 text-white rounded-full text-xl font-bold shadow-lg transform hover:scale-105 transition-transform duration-300"
+          className="px-8 py-4 bg-gradient-to-br from-lime-400 to-lime-500 text-white rounded-full text-xl font-bold shadow-lg transform hover:scale-105 transition-transform duration-300"
         >
           Scan QR to Start
         </button>

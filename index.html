@@ -9,25 +9,26 @@
   </head>
   <body>
     <div id="root"></div>
-   <script>
-    // Asynchronously load Google Maps API with places and marker libraries
-    (function () {
-      const script = document.createElement('script');
-      script.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyCpqwHfjScaSL3dAC1g8mLd_4MoMxUg2K4&libraries=places,marker&callback=initMap';
-      script.async = true;
-      script.defer = true;
-      script.onerror = () => {
-        console.error('Failed to load Google Maps API');
-        window.googleMapsLoadError = true;
-        window.dispatchEvent(new Event('googleMapsLoaded'));
-      };
-      window.initMap = function () {
-        window.googleMapsLoaded = true;
-        window.dispatchEvent(new Event('googleMapsLoaded'));
-      };
-      document.head.appendChild(script);
-    })();
-  </script>
+  <script>
+  (function () {
+    const script = document.createElement('script');
+    script.src =
+      'https://maps.googleapis.com/maps/api/js?key=AIzaSyDAk0Qi1VFCiw1suxz0SKlnmxU4CEXM0HI&libraries=places,marker&callback=initMap';
+    script.async = true;
+    script.defer = true;
+    script.onerror = () => {
+      console.error('Failed to load Google Maps API');
+      window.googleMapsLoadError = true;
+      window.dispatchEvent(new Event('googleMapsLoaded'));
+    };
+    window.initMap = function () {
+      window.googleMapsLoaded = true;
+      window.dispatchEvent(new Event('googleMapsLoaded'));
+    };
+    document.head.appendChild(script);
+  })();
+</script>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

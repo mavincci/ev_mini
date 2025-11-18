@@ -253,7 +253,7 @@ const ChargingModal = ({ siteId, gunId, chargePointId, onClose }) => {
 
         <div className="relative z-10">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300 flex items-center">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-lime-300 flex items-center">
               <FaBolt className="mr-3 text-emerald-400" />
               {chargingState === 'pre-charging' && 'Ready to Charge'}
               {chargingState === 'charging' && 'Charging Active'}
@@ -323,7 +323,7 @@ const ChargingModal = ({ siteId, gunId, chargePointId, onClose }) => {
                 </p>
                 <motion.button
                   onClick={startCharging}
-                  className="w-full py-3 bg-gradient-to-r from-emerald-400 to-teal-500 text-white rounded-full text-lg font-bold shadow-lg hover:from-emerald-500 hover:to-teal-600 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-3 bg-gradient-to-r from-emerald-400 to-lime-500 text-white rounded-full text-lg font-bold shadow-lg hover:from-emerald-500 hover:to-lime-600 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   disabled={connector.status !== 'available'}
@@ -406,7 +406,7 @@ const ChargingModal = ({ siteId, gunId, chargePointId, onClose }) => {
                     resetWallet();
                     onClose();
                   }}
-                  className="w-full py-3 bg-gradient-to-r from-emerald-400 to-teal-500 text-white rounded-full text-lg font-bold shadow-lg hover:from-emerald-500 hover:to-teal-600 transition-transform duration-200"
+                  className="w-full py-3 bg-gradient-to-r from-emerald-400 to-lime-500 text-white rounded-full text-lg font-bold shadow-lg hover:from-emerald-500 hover:to-lime-600 transition-transform duration-200"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
