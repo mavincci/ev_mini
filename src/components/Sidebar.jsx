@@ -1,6 +1,6 @@
-// Sidebar.jsx - Updated to Ethio Telecom Brand Guideline v.1
+// Sidebar.jsx - Clean & Minimal Ethio Telecom Navigation
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FaHome, 
@@ -11,22 +11,37 @@ import {
   FaChevronLeft, 
   FaChevronRight,
   FaHeadset,
-  FaGift
+  FaGift,
+  FaBolt,
+  FaQrcode
 } from 'react-icons/fa';
 
-const tabs = [
+// Clean color scheme
+const COLORS = {
+  primary: '#8DC63F',      // Ethio Green
+  secondary: '#0072BC',    // Ethio Blue
+  dark: '#1A1A1A',         // Clean dark
+  light: '#F8FAFC',        // Very light gray
+  border: '#E2E8F0',       // Subtle borders
+  text: '#64748B',         // Muted text
+  textDark: '#1E293B'      // Dark text
+};
+
+const NAV_ITEMS = [
   { path: '/', icon: FaHome, title: 'Home', description: 'Dashboard' },
-  { path: '/mobile', icon: FaMobileAlt, title: 'Mobile', description: 'Prepaid & Postpaid' },
-  { path: '/internet', icon: FaWifi, title: 'Internet', description: 'M2M, VPN, VSAT' },
-  { path: '/ethio-offer', icon: FaGift, title: 'Ethio Offer', description: 'Packages & Promotions' },
-  { path: '/customer-care', icon: FaHeadset, title: 'Customer Care', description: 'Support & FAQ' },
-  { path: '/history', icon: FaHistory, title: 'History', description: 'Usage & Billing' },
+  // { path: '/mobile', icon: FaMobileAlt, title: 'Mobile', description: 'Prepaid & Postpaid' },
+  // { path: '/internet', icon: FaWifi, title: 'Internet', description: 'M2M, VPN, VSAT' },
+  // { path: '/ethio-offer', icon: FaGift, title: 'Ethio Offer', description: 'Packages & Promotions' },
+  // { path: '/customer-care', icon: FaHeadset, title: 'Support', description: 'Customer Care' },
+  { path: '/charging-detail', icon: FaBolt, title: 'Charge', description: 'Charging Detail' },
+  { path: '/qr-scan', icon: FaQrcode, title: 'Scan', description: 'Scan QR Code' },
+  { path: '/record', icon: FaHistory, title: 'History', description: 'Usage & Billing' },
   { path: '/profile', icon: FaUser, title: 'Profile', description: 'My Account' },
 ];
 
 const Sidebar = ({ onToggle }) => {
   const [isOpen, setIsOpen] = useState(true);
-  const [hoveredTab, setHoveredTab] = useState(null);
+  const location = useLocation();
 
   const toggleSidebar = () => {
     const newState = !isOpen;
@@ -36,124 +51,105 @@ const Sidebar = ({ onToggle }) => {
 
   return (
     <motion.div
-      animate={{ width: isOpen ? 320 : 96 }}
-      transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
+      animate={{ width: isOpen ? 280 : 80 }}
+      transition={{ duration: 0.3, ease: "easeInOut" }}
       className="
         fixed 
-        top-4 left-4 
-        h-[calc(100vh-2rem)] 
+        top-0 left-0 
+        h-screen 
         z-50 
         bg-white 
-        border border-gray-200 
-        rounded-2xl 
-        shadow-lg 
+        border-r border-[#E2E8F0]
         flex flex-col 
-        py-4 
-        hidden md:flex 
+        py-6
+        hidden md:flex
         overflow-hidden
+        shadow-sm
       "
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 mb-4 flex-shrink-0">
+      {/* Header - Minimal */}
+      <div className="flex items-center justify-between px-6 mb-8">
         <AnimatePresence>
           {isOpen && (
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
+              exit={{ opacity: 0, x: -10 }}
               className="flex items-center gap-3"
             >
-              <img 
-                src="/ethio-telecom-logo.png" 
-                alt="Ethio Telecom" 
-                className="w-10 h-10 object-contain"
-              />
-              <div className="leading-tight">
-                <h2 className="text-[#231F20] font-bold text-lg tracking-tight">
-                  ethio telecom
+              <div className="w-10 h-10 bg-[#8DC63F] rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-sm">ET</span>
+              </div>
+              <div>
+                <h2 className="text-[#1E293B] font-semibold text-lg">
+                  Ethio Telecom
                 </h2>
-                <p className="text-[#8DC63F] text-xs font-medium">
-                  Connecting Ethiopia
-                </p>
+                <p className="text-[#64748B] text-sm">Welcome back</p>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
+        {/* Toggle Button - Simple */}
         <button
           onClick={toggleSidebar}
           className="
             p-2 
-            rounded-xl 
-            bg-[#F4F4F4] 
-            hover:bg-gray-200 
-            transition-all 
-            duration-300 
-            border border-gray-300 
-            group
-            flex-shrink-0
+            rounded-lg 
+            hover:bg-[#F8FAFC] 
+            transition-colors 
+            duration-200
+            text-[#64748B]
+            hover:text-[#1E293B]
           "
-          aria-label="Toggle Sidebar"
+          aria-label={isOpen ? "Collapse sidebar" : "Expand sidebar"}
         >
           <motion.div
             animate={{ rotate: isOpen ? 0 : 180 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.2 }}
           >
-            {isOpen ? (
-              <FaChevronLeft className="text-[#231F20] group-hover:text-[#0072BC] text-lg" />
-            ) : (
-              <FaChevronRight className="text-[#231F20] group-hover:text-[#0072BC] text-lg" />
-            )}
+            <FaChevronLeft size={14} />
           </motion.div>
         </button>
       </div>
 
-      {/* Navigation (Scrollable) */}
-      <nav className="flex-1 px-3 space-y-2 overflow-y-auto pb-4">
-        {tabs.map((tab, index) => {
-          const Icon = tab.icon;
+      {/* Navigation - Clean & Simple */}
+      <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = location.pathname === item.path;
+          
           return (
             <NavLink
-              key={tab.path}
-              to={tab.path}
+              key={item.path}
+              to={item.path}
               end
               className="block"
-              onMouseEnter={() => setHoveredTab(index)}
-              onMouseLeave={() => setHoveredTab(null)}
             >
               {({ isActive }) => (
                 <motion.div
-                  className={`relative flex items-center gap-3 p-3 rounded-xl transition-all duration-300 overflow-hidden group ${
+                  className={`relative flex items-center gap-3 p-3 rounded-lg transition-all duration-200 group ${
                     isActive 
-                      ? 'bg-[#8DC63F] text-white shadow-md' 
-                      : 'bg-white hover:bg-[#F4F4F4] text-[#231F20]'
+                      ? 'bg-[#8DC63F] text-white' 
+                      : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
                   }`}
-                  whileHover={{ scale: isOpen ? 1.02 : 1.05 }}
+                  whileHover={{ x: 4 }}
                   whileTap={{ scale: 0.98 }}
                 >
                   {/* Active Indicator */}
                   {isActive && (
                     <motion.div
-                      layoutId="sidebarActiveIndicator"
-                      className="absolute inset-0 bg-[#8DC63F] rounded-xl"
+                      layoutId="activeIndicator"
+                      className="absolute inset-0 bg-[#8DC63F] rounded-lg"
                       transition={{ type: "spring", stiffness: 500, damping: 30 }}
                     />
                   )}
 
                   {/* Icon */}
-                  <div
-                    className={`
-                      relative z-10 
-                      p-2.5 rounded-lg 
-                      transition-all duration-300 
-                      flex items-center justify-center
-                      ${isActive 
-                        ? 'bg-white text-[#8DC63F]' 
-                        : 'bg-[#8DC63F]/10 text-[#8DC63F] group-hover:bg-[#8DC63F]/20'
-                      }
-                    `}
-                  >
-                    <Icon className="text-xl" />
+                  <div className={`relative z-10 transition-colors duration-200 ${
+                    isActive ? 'text-white' : 'text-[#64748B] group-hover:text-[#8DC63F]'
+                  }`}>
+                    <Icon size={18} />
                   </div>
 
                   {/* Text */}
@@ -163,34 +159,30 @@ const Sidebar = ({ onToggle }) => {
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -10 }}
-                        className="relative z-10 flex-1 min-w-0"
+                        className="relative z-10 flex-1"
                       >
-                        <span
-                          className={`
-                            font-bold text-sm block truncate
-                            ${isActive ? 'text-white' : 'text-[#231F20] group-hover:text-[#0072BC]'}
-                          `}
-                        >
-                          {tab.title}
-                        </span>
-                        <p
-                          className={`
-                            text-xs mt-0.5 truncate
-                            ${isActive ? 'text-white/90' : 'text-gray-600 group-hover:text-[#0072BC]/80'}
-                          `}
-                        >
-                          {tab.description}
+                        <div className="flex items-center justify-between">
+                          <span className={`font-medium text-sm ${
+                            isActive ? 'text-white' : 'text-[#1E293B]'
+                          }`}>
+                            {item.title}
+                          </span>
+                        </div>
+                        <p className={`text-xs mt-0.5 ${
+                          isActive ? 'text-white/90' : 'text-[#64748B]'
+                        }`}>
+                          {item.description}
                         </p>
                       </motion.div>
                     )}
                   </AnimatePresence>
 
-                  {/* Hover overlay when collapsed */}
-                  {!isOpen && hoveredTab === index && !isActive && (
+                  {/* Simple active dot for collapsed state */}
+                  {!isOpen && isActive && (
                     <motion.div
-                      className="absolute inset-0 bg-[#8DC63F]/10 rounded-xl"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute top-2 right-2 w-2 h-2 bg-white rounded-full"
                     />
                   )}
                 </motion.div>
@@ -200,36 +192,33 @@ const Sidebar = ({ onToggle }) => {
         })}
       </nav>
 
-      {/* Footer - Brand Compliance Note */}
+      {/* Footer - Minimal */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="px-4 pt-3 pb-4 border-t border-gray-200 flex-shrink-0"
+            className="px-6 pt-4 border-t border-[#E2E8F0]"
           >
-            <div className="bg-[#F4F4F4] rounded-xl p-3 text-center">
-              <p className="text-[#231F20] text-xs font-medium">
-                © 2025 ethio telecom. All rights reserved.
-              </p>
-              <p className="text-[#8DC63F] text-xs mt-1">
-                Powered by Lemon Green Energy
+            <div className="text-center">
+              <p className="text-[#64748B] text-xs">
+                © 2025 Ethio Telecom
               </p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Collapsed Icon */}
+      {/* Simple logo for collapsed state */}
       {!isOpen && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 flex-shrink-0"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2"
         >
-          <div className="p-3 bg-[#8DC63F] rounded-xl shadow-lg">
-            <img src="/ethio-telecom-logo-white.png" alt="ethio" className="w-8 h-8" />
+          <div className="w-8 h-8 bg-[#8DC63F] rounded-lg flex items-center justify-center">
+            <span className="text-white font-bold text-xs">ET</span>
           </div>
         </motion.div>
       )}
