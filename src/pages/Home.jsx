@@ -323,78 +323,108 @@ const Home = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-gradient-to-br from-slate-50 via-white to-gray-100 font-sans text-slate-950">
+    <div className="flex flex-col h-full bg-gradient-to-br from-slate-50 via-white to-gray-100 font-sans text-slate-950">
       {/* Top Search and Filter Bar */}
-      <motion.div
-        className="sticky top-0 z-20 bg-white/90 backdrop-blur-lg p-4 sm:p-6 shadow-xl border-b border-gray-100"
-        initial={{ y: -100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 120, damping: 20 }}
-      >
-        <div className="flex items-center space-x-4 max-w-7xl mx-auto">
-          <div className="relative flex-1">
-            <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={handleSearch}
-              placeholder="Search charging stations or addresses..."
-              className="w-full pl-12 pr-6 py-3 rounded-full border border-gray-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-lime-300 text-base placeholder-gray-400 transition-all duration-300 hover:shadow-md"
-              aria-label="Search charging stations"
+     <motion.div
+    className="sticky top-0 z-20 p-4 sm:p-6 shadow-xl border-b"
+    style={{
+        backgroundColor: "#8DC63F",      // Lemon Green
+        borderColor: "#8DC63F",
+        backdropFilter: "blur(10px)",
+    }}
+    initial={{ y: -100, opacity: 0 }}
+    animate={{ y: 0, opacity: 1 }}
+    transition={{ type: "spring", stiffness: 120, damping: 20 }}
+>
+    <div className="flex items-center space-x-4 max-w-7xl mx-auto">
+        <div className="relative flex-1">
+            <FaSearch
+                className="absolute left-4 top-1/2 -translate-y-1/2"
+                style={{ color: "#231F20" }} // Black text
             />
-          </div>
-          <motion.button
+            <input
+                type="text"
+                value={search}
+                onChange={handleSearch}
+                placeholder="Search services, packages, or information..."
+                className="w-full pl-12 pr-6 py-3 rounded-full shadow-sm focus:outline-none transition-all duration-300 hover:shadow-md"
+                style={{
+                    backgroundColor: "#FFFFFF",
+                    border: "1px solid #F4F4F4",
+                    color: "#231F20",
+                }}
+            />
+        </div>
+
+        <motion.button
             onClick={toggleFilters}
-            className={`relative p-3 rounded-full shadow-md transition-all duration-300 ${
-              filterCount > 0
-                ? 'bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 border border-transparent'
-                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100'
-            }`}
+            className="relative p-3 rounded-full shadow-md transition-all duration-300"
+            style={{
+                background:
+                    filterCount > 0
+                        ? "linear-gradient(to right, #8DC63F, #A7D86C)"
+                        : "#FFFFFF",
+                color: filterCount > 0 ? "#231F20" : "#231F20",
+                border: filterCount > 0 ? "none" : "1px solid #F4F4F4",
+            }}
             aria-expanded={showFilters}
             aria-controls="filter-panel"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-          >
+        >
             <FaFilter className="text-lg" />
             {filterCount > 0 && (
-              <motion.span
-                className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-xs text-white font-bold border-2 border-white"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 500 }}
-              >
-                {filterCount}
-              </motion.span>
+                <motion.span
+                    className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold border-2 border-white"
+                    style={{ backgroundColor: "#0072BC" }} // Dark Blue
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 500 }}
+                >
+                    {filterCount}
+                </motion.span>
             )}
-          </motion.button>
-        </div>
+        </motion.button>
+    </div>
 
-        {/* Recent Searches */}
-        {search && searchHistory.length > 0 && (
-          <motion.div
+    {/* Recent Searches */}
+    {search && searchHistory.length > 0 && (
+        <motion.div
             className="mt-4 max-w-7xl mx-auto flex flex-wrap gap-2 text-sm"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-          >
-            <span className="font-medium text-gray-600 mr-2">Recent:</span>
+        >
+            <span className="font-medium" style={{ color: "#231F20" }}>
+                Recent searches:
+            </span>
+
             {searchHistory.map((item, index) => (
-              <motion.span
-                key={index}
-                onClick={() => {
-                  setSearch(item);
-                  applyFilters(item, filters);
-                }}
-                className="bg-gray-100 text-gray-700 rounded-full px-3 py-1.5 cursor-pointer hover:bg-gray-200 transition-colors text-sm"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                {item}
-              </motion.span>
+                <motion.span
+                    key={index}
+                    onClick={() => {
+                        setSearch(item);
+                        applyFilters(item, filters);
+                    }}
+                    className="rounded-full px-3 py-1.5 cursor-pointer transition-colors text-sm"
+                    style={{
+                        backgroundColor: "#F4F4F4",
+                        color: "#231F20",
+                    }}
+                    whileHover={{
+                        scale: 1.05,
+                        backgroundColor: "#8DC63F",
+                        color: "#FFFFFF",
+                    }}
+                    whileTap={{ scale: 0.95 }}
+                >
+                    {item}
+                </motion.span>
             ))}
-          </motion.div>
-        )}
-      </motion.div>
+        </motion.div>
+    )}
+</motion.div>
+
 
       {/* Filter Panel Modal */}
       <AnimatePresence>
@@ -513,7 +543,15 @@ const Home = () => {
       </AnimatePresence>
 
       {/* Main Content Area */}
-      <div className="relative flex-1 m-4 rounded-3xl shadow-2xl overflow-hidden border border-gray-200 bg-white">
+      <div
+  className={`relative flex-1 overflow-hidden transition-all duration-300 
+    ${showList 
+      ? "m-4 rounded-3xl shadow-2xl border border-gray-200 bg-white" 
+      : "m-0 rounded-none shadow-none border-none bg-transparent"
+    }
+  `}
+>
+
         {mapError ? (
           <motion.div
             className="flex flex-col items-center justify-center h-full text-center text-gray-700 bg-gray-50 rounded-3xl p-6"

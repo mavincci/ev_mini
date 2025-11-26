@@ -38,13 +38,14 @@ const Recharge = () => {
   const handleDownloadReceipt = () => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text('Recharge Receipt', 20, 20);
+    doc.text('Ethio Telecom - Recharge Receipt', 20, 20);
     doc.setFontSize(12);
     doc.text(`Date: ${new Date().toLocaleDateString()}`, 20, 40);
     doc.text(`Amount: ${formData.amount} ETB`, 20, 50);
     doc.text(`Payment Method: Telebirr`, 20, 60);
     doc.text(`Balance After Recharge: ${user.balance}`, 20, 70);
-    doc.save(`recharge_receipt_${Date.now()}.pdf`);
+    doc.text('Thank you for choosing Ethio Telecom', 20, 85);
+    doc.save(`ethio_telecom_receipt_${Date.now()}.pdf`);
   };
 
   const handleSubmit = (e) => {
@@ -80,47 +81,53 @@ const Recharge = () => {
 
   return (
     <motion.div
-      className=" bg-gray-100 px-4 py-8 sm:px-6 lg:px-8 flex flex-col"
+      className="bg-[#F4F4F4] px-4 py-8 sm:px-6 lg:px-8 flex flex-col min-h-screen"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
     >
-      <h1 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-8 text-center">
-        Recharge via Telebirr
+      <h1 className="text-3xl sm:text-4xl font-bold text-[#0072BC] mb-8 text-center">
+        Mobile Recharge
       </h1>
 
       <div className="max-w-4xl mx-auto w-full">
         <motion.div
-          className="bg-white rounded-2xl shadow-lg p-6"
+          className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200"
           variants={itemVariants}
         >
           <div className="flex flex-col md:flex-row gap-6">
             {/* Balance and Quick Amounts */}
             <div className="w-full md:w-1/3 flex flex-col gap-4">
               <motion.div
-                className="bg-lime-50 p-4 rounded-xl flex items-center"
+                className="bg-[#F4F4F4] p-4 rounded-xl flex items-center border border-gray-300"
                 variants={itemVariants}
               >
-                <FaWallet className="text-2xl text-lime-600 mr-3" />
+                <FaWallet className="text-2xl text-[#0072BC] mr-3" />
                 <div>
                   <p className="text-sm text-gray-600">Current Balance</p>
-                  <p className="text-xl font-semibold text-gray-800">{user.balance}</p>
+                  <p className="text-xl font-semibold text-[#0072BC]">{user.balance}</p>
                 </div>
               </motion.div>
-              <div className="grid grid-cols-2 gap-3">
-                {quickAmounts.map((amount) => (
-                  <motion.button
-                    key={amount}
-                    onClick={() => handleQuickAmount(amount)}
-                    className={`p-3 rounded-lg bg-gray-100 text-gray-800 font-medium text-sm hover:bg-lime-100 transition-all duration-300
-                      ${formData.amount === amount.toString() ? 'bg-lime-200 text-lime-800 ring-2 ring-lime-300' : ''}`}
-                    variants={itemVariants}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    {amount} ETB
-                  </motion.button>
-                ))}
+              
+              <div>
+                <h3 className="text-sm font-medium text-[#0072BC] mb-3">Quick Recharge Amounts</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {quickAmounts.map((amount) => (
+                    <motion.button
+                      key={amount}
+                      onClick={() => handleQuickAmount(amount)}
+                      className={`p-3 rounded-lg border border-gray-300 text-gray-800 font-medium text-sm transition-all duration-300
+                        ${formData.amount === amount.toString() 
+                          ? 'bg-[#BDC63F] text-white border-[#BDC63F] ring-2 ring-[#BDC63F] ring-opacity-50' 
+                          : 'bg-white hover:bg-[#BDC63F] hover:text-white hover:border-[#BDC63F]'}`}
+                      variants={itemVariants}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      {amount} ETB
+                    </motion.button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -134,7 +141,7 @@ const Recharge = () => {
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.3, ease: 'easeOut' }}
               >
-                <div className="p-4 bg-gray-50 rounded-xl">
+                <div className="p-6 bg-[#F4F4F4] rounded-xl border border-gray-300">
                   {isSubmitted ? (
                     <motion.div
                       className="text-center"
@@ -142,33 +149,46 @@ const Recharge = () => {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3 }}
                     >
-                      <h2 className="text-xl font-semibold text-gray-800 mb-2">
+                      <div className="w-16 h-16 bg-[#BDC63F] rounded-full flex items-center justify-center mx-auto mb-4">
+                        <FaPaperPlane className="text-white text-xl" />
+                      </div>
+                      <h2 className="text-xl font-semibold text-[#0072BC] mb-2">
                         Recharge Successful!
                       </h2>
-                      <p className="text-gray-600 text-sm mb-4">
-                        Your account has been recharged with {formData.amount} ETB via Telebirr.
+                      <p className="text-gray-600 text-sm mb-6">
+                        Your account has been recharged with <span className="font-semibold text-[#0072BC]">{formData.amount} ETB</span> via Telebirr.
                       </p>
-                      <motion.button
-                        onClick={handleDownloadReceipt}
-                        className="inline-flex items-center bg-lime-300 text-white px-4 py-2 rounded-lg font-medium hover:bg-lime-400 transition-all duration-300"
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                      >
-                        <FaDownload className="mr-2" />
-                        Download Receipt
-                      </motion.button>
+                      <div className="flex gap-3 justify-center">
+                        <motion.button
+                          onClick={() => navigate('/profile')}
+                          className="px-4 py-2 rounded-lg border border-[#0072BC] text-[#0072BC] font-medium hover:bg-[#0072BC] hover:text-white transition-all duration-300"
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                        >
+                          Back to Profile
+                        </motion.button>
+                        <motion.button
+                          onClick={handleDownloadReceipt}
+                          className="inline-flex items-center bg-[#0072BC] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#005A9C] transition-all duration-300"
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                        >
+                          <FaDownload className="mr-2" />
+                          Download Receipt
+                        </motion.button>
+                      </div>
                     </motion.div>
                   ) : (
                     <>
-                      <h2 className="text-xl font-semibold text-gray-800 mb-2">
+                      <h2 className="text-xl font-semibold text-[#0072BC] mb-2">
                         Recharge with Telebirr
                       </h2>
-                      <p className="text-gray-600 text-sm mb-4">
-                        Enter an amount or select from the options to recharge your account.
+                      <p className="text-gray-600 text-sm mb-6">
+                        Enter an amount or select from the options to recharge your mobile account.
                       </p>
-                      <form onSubmit={handleSubmit} className="space-y-4">
+                      <form onSubmit={handleSubmit} className="space-y-6">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-[#0072BC] mb-2">
                             Recharge Amount (ETB)
                           </label>
                           <input
@@ -177,19 +197,34 @@ const Recharge = () => {
                             value={formData.amount}
                             onChange={handleInputChange}
                             placeholder="Enter amount (e.g., 100.00)"
-                            className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300 transition-all duration-200"
+                            className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#BDC63F] focus:border-[#BDC63F] transition-all duration-200"
                             required
+                            min="1"
                           />
                         </div>
+                        
+                        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                          <h4 className="text-sm font-medium text-[#0072BC] mb-2">Payment Method</h4>
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-[#BDC63F] rounded-lg flex items-center justify-center">
+                              <FaWallet className="text-white" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-medium text-gray-800">Telebirr</p>
+                              <p className="text-xs text-gray-600">Secure mobile payment</p>
+                            </div>
+                          </div>
+                        </div>
+
                         <motion.button
                           type="submit"
-                          className="w-full bg-slate-950 text-white rounded-lg py-3 text-sm font-medium flex items-center justify-center space-x-2 hover:bg-lime-400 transition-all duration-300 disabled:cursor-not-allowed"
+                          className="w-full bg-[#0072BC] text-white rounded-lg py-3 text-sm font-semibold flex items-center justify-center space-x-2 hover:bg-[#005A9C] transition-all duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed"
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           disabled={!formData.amount}
                         >
                           <FaPaperPlane />
-                          <span className='font-semibold text-white'>Recharge Now</span>
+                          <span>Recharge Now</span>
                         </motion.button>
                       </form>
                     </>
@@ -197,6 +232,28 @@ const Recharge = () => {
                 </div>
               </motion.div>
             </AnimatePresence>
+          </div>
+        </motion.div>
+
+        {/* Additional Information */}
+        <motion.div 
+          className="mt-6 bg-white rounded-2xl shadow-lg p-6 border border-gray-200"
+          variants={itemVariants}
+        >
+          <h3 className="text-lg font-semibold text-[#0072BC] mb-3">Recharge Information</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div className="text-center p-3 bg-[#F4F4F4] rounded-lg">
+              <p className="font-medium text-[#0072BC]">Instant Activation</p>
+              <p className="text-gray-600">Recharge applied immediately</p>
+            </div>
+            <div className="text-center p-3 bg-[#F4F4F4] rounded-lg">
+              <p className="font-medium text-[#0072BC]">24/7 Service</p>
+              <p className="text-gray-600">Available anytime</p>
+            </div>
+            <div className="text-center p-3 bg-[#F4F4F4] rounded-lg">
+              <p className="font-medium text-[#0072BC]">Secure Payment</p>
+              <p className="text-gray-600">Protected by Telebirr</p>
+            </div>
           </div>
         </motion.div>
       </div>

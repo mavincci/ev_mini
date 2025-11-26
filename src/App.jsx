@@ -46,6 +46,7 @@ class ErrorBoundary extends React.Component {
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('token'));
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const location = useLocation();
 
   useEffect(() => {
@@ -60,19 +61,59 @@ const App = () => {
     console.log('Navigated to route:', location.pathname, location.search);
   }, [location]);
 
+  // Handle window resize for responsive behavior
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      
+      // Close sidebar on mobile when resizing to mobile size
+      if (mobile && isSidebarOpen) {
+        setIsSidebarOpen(false);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isSidebarOpen]);
+
   const handleSidebarToggle = (isOpen) => {
     setIsSidebarOpen(isOpen);
   };
 
-  const mainContentMargin = isSidebarOpen ? '256px' : '80px';
+  // Responsive margin calculation
+  const getMainContentMargin = () => {
+    if (isMobile) {
+      return '0px';
+    }
+    return isSidebarOpen ? '256px' : '80px';
+  };
+
+  // Responsive height calculation
+  const getMainContentHeight = () => {
+    if (isMobile) {
+      if (location.pathname === '/') {
+      return '100vh';
+    }
+      return 'calc(100vh - 70px)'; // Account for bottom nav
+    }
+    return '100vh';
+  };
 
   return (
     <div className="flex min-h-screen bg-white">
-      <Sidebar onToggle={handleSidebarToggle} />
+      {/* Sidebar - Hidden on mobile, shown on desktop */}
+      {!isMobile && (
+        <Sidebar onToggle={handleSidebarToggle} />
+      )}
 
       <motion.div
-        className="flex flex-col lg:h-full sm:h-[85vh] w-full overflow-y-scroll"
-        style={{ marginLeft: window.innerWidth >= 768 ? mainContentMargin : '0px' }}
+        className="flex flex-col w-full overflow-y-auto"
+        style={{ 
+          marginLeft: getMainContentMargin(),
+          height: getMainContentHeight(),
+          transition: 'margin-left 0.3s ease-in-out'
+        }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5 }}
@@ -94,7 +135,7 @@ const App = () => {
               </ErrorBoundary>
             }
           />
-             <Route
+          <Route
             path="/charging-detail"
             element={
               <ErrorBoundary>
@@ -118,7 +159,7 @@ const App = () => {
               </ErrorBoundary>
             }
           />
-             <Route
+          <Route
             path="/messages"
             element={
               <ErrorBoundary>
@@ -126,7 +167,7 @@ const App = () => {
               </ErrorBoundary>
             }
           />
-           <Route
+          <Route
             path="/recharge"
             element={
               <ErrorBoundary>
@@ -134,7 +175,7 @@ const App = () => {
               </ErrorBoundary>
             }
           />
-            <Route
+          <Route
             path="/feedback"
             element={
               <ErrorBoundary>
@@ -142,7 +183,7 @@ const App = () => {
               </ErrorBoundary>
             }
           />
-            <Route
+          <Route
             path="/support"
             element={
               <ErrorBoundary>
@@ -150,7 +191,7 @@ const App = () => {
               </ErrorBoundary>
             }
           />
-           <Route
+          <Route
             path="/settings"
             element={
               <ErrorBoundary>
@@ -172,10 +213,16 @@ const App = () => {
           />
           <Route path="*" element={<Navigate to={isAuthenticated ? "/" : "/auth/signin"} />} />
         </Routes>
-        <div className="md:hidden" style={{ height: '70px', minHeight: '70px' }}></div>
+        
+        {/* Bottom navigation spacing for mobile */}
+        {isMobile && location.pathname !== '/' && (
+  <div style={{ height: '70px', minHeight: '70px' }}></div>
+)}
+
       </motion.div>
 
-      <BottomNav />
+      {/* Bottom Navigation - Only show on mobile */}
+      {isMobile && <BottomNav />}
     </div>
   );
 };

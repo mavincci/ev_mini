@@ -27,9 +27,9 @@ const actionButtons = [
 ];
 
 const stats = [
-  { id: 'sessions', icon: <FaBolt />, value: '24', label: 'Charging Sessions', color: 'from-lime-500 to-lime-500' },
-  { id: 'savings', icon: <FaLeaf />, value: '85kg', label: 'CO₂ Saved', color: 'from-emerald-500 to-lime-500' },
-  { id: 'efficiency', icon: <FaRecycle />, value: '92%', label: 'Energy Efficiency', color: 'from-lime-500 to-emerald-500' },
+  { id: 'sessions', icon: <FaBolt />, value: '24', label: 'Charging Sessions', color: '#8DC63F' },   // Lemon Green
+  { id: 'savings', icon: <FaLeaf />, value: '85kg', label: 'CO₂ Saved', color: '#0072BC' },        // Dark Blue
+  { id: 'efficiency', icon: <FaRecycle />, value: '92%', label: 'Energy Efficiency', color: '#231F20' }, // Black
 ];
 
 const containerVariants = {
@@ -45,11 +45,6 @@ const containerVariants = {
 const cardVariants = {
   hidden: { y: 20, opacity: 0, scale: 0.95 },
   visible: { y: 0, opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 100, damping: 12 } },
-};
-
-const hoverVariants = {
-  hover: { y: -5, boxShadow: '0 12px 25px rgba(45, 212, 191, 0.1)' },
-  tap: { scale: 0.98, boxShadow: '0 4px 10px rgba(45, 212, 191, 0.05)' },
 };
 
 const Profile = ({ setIsAuthenticated }) => {
@@ -111,26 +106,54 @@ const Profile = ({ setIsAuthenticated }) => {
     navigate('/auth/signin');
   };
 
+  const HeaderBar = () => (
+    <header
+      className="w-full rounded-3xl mb-4 sm:mb-6 lg:mb-8 px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between shadow-md"
+      style={{ backgroundColor: '#8DC63F' }} // Lemon Green header
+    >
+      <div className="flex flex-col">
+        <span className="text-xs sm:text-sm font-medium text-white opacity-80">
+          Home &gt; User Information
+        </span>
+        <h1 className="text-lg sm:text-2xl font-bold text-white">
+          User Information
+        </h1>
+      </div>
+      <div className="text-right text-xs sm:text-sm text-white">
+        <p className="font-semibold">Welcome, {user.firstName || 'Customer'}</p>
+        {user.phoneNumber && <p className="opacity-80">{user.phoneNumber}</p>}
+      </div>
+    </header>
+  );
+
   const HeaderCard = () => (
     <motion.div
-      className="relative flex flex-col items-center p-8 lg:p-10 bg-white rounded-3xl shadow-lg border border-lime-100 text-center"
+      className="relative flex flex-col items-center p-4 sm:p-6 lg:p-8 rounded-3xl shadow-md border"
+      style={{ borderColor: '#F4F4F4', backgroundColor: '#FFFFFF' }} // white body, light gray border
       variants={cardVariants}
     >
-      {/* Eco Badge */}
-      <div className="absolute -top-3 right-6 bg-gradient-to-r from-lime-500 to-lime-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg">
-        Eco Member
+      {/* Member Badge */}
+      <div
+        className="absolute -top-2 right-4 sm:right-6 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-bold shadow-md"
+        style={{ backgroundColor: '#8DC63F', color: '#FFFFFF' }}
+      >
+        Member Center
       </div>
-      
+
       <label htmlFor="avatar-upload" className="cursor-pointer relative group flex-shrink-0">
         {user.avatar ? (
           <img
             src={user.avatar}
             alt="User Avatar"
-            className="w-28 h-28 rounded-full object-cover border-4 border-lime-500 transition-all duration-300 transform group-hover:scale-105 shadow-lg"
+            className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full object-cover border-4 transition-all duration-300 transform group-hover:scale-105 shadow-md"
+            style={{ borderColor: '#8DC63F' }}
           />
         ) : (
-          <div className="w-28 h-28 rounded-full bg-gradient-to-r from-lime-500 to-lime-500 flex items-center justify-center transition-all duration-300 transform group-hover:scale-105 shadow-lg">
-            <FaUserCircle className="w-24 h-24 text-white" />
+          <div
+            className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full flex items-center justify-center transition-all duration-300 transform group-hover:scale-105 shadow-md"
+            style={{ backgroundColor: '#8DC63F' }}
+          >
+            <FaUserCircle className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 text-white" />
           </div>
         )}
         <input
@@ -140,17 +163,25 @@ const Profile = ({ setIsAuthenticated }) => {
           className="hidden"
           onChange={handleAvatarChange}
         />
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-950 bg-opacity-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <span className="text-white text-sm font-semibold">Edit</span>
+        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <span className="text-white text-xs sm:text-sm font-semibold">Edit</span>
         </div>
       </label>
-      
-      <div className="mt-6">
-        <h2 className="text-2xl font-bold text-slate-950">{`${user.firstName} ${user.lastName}`}</h2>
-        <p className="text-lime-600 text-sm mt-1 font-medium">{user.role || 'Eco Charger'}</p>
+
+      <div className="mt-4 sm:mt-6 text-center">
+        <h2 className="text-xl sm:text-2xl font-bold" style={{ color: '#231F20' }}>
+          {`${user.firstName} ${user.lastName}`.trim() || 'Customer'}
+        </h2>
+        <p className="text-xs sm:text-sm mt-1 font-medium" style={{ color: '#0072BC' }}>
+          {user.role || 'Mobile Customer'}
+        </p>
         <div className="flex items-center justify-center gap-2 mt-2">
-          <FaLeaf className="text-lime-500 text-xs" />
-          <span className="text-slate-600 text-xs">Joined {new Date(user.createdAt).toLocaleDateString()}</span>
+          <FaLeaf className="text-xs" style={{ color: '#8DC63F' }} />
+          {user.createdAt && (
+            <span className="text-xs" style={{ color: '#555555' }}>
+              Joined {new Date(user.createdAt).toLocaleDateString()}
+            </span>
+          )}
         </div>
       </div>
     </motion.div>
@@ -158,126 +189,144 @@ const Profile = ({ setIsAuthenticated }) => {
 
   const BalanceStatCard = ({ balance }) => (
     <motion.div
-      className="relative p-6 rounded-2xl overflow-hidden shadow-lg border border-lime-200 bg-gradient-to-br from-lime-500 to-lime-500"
+      className="relative p-4 sm:p-6 rounded-2xl overflow-hidden shadow-md flex items-center justify-between"
       variants={cardVariants}
-      whileHover="hover"
-      whileTap="tap"
+      style={{ backgroundColor: '#0072BC' }} // Dark Blue background
+      whileHover={{ scale: 1.01 }}
+      whileTap={{ scale: 0.98 }}
     >
-      <div className="relative z-10 flex items-center justify-between">
-        <div className="flex items-center">
-          <div className="p-3 bg-white/20 rounded-xl mr-4 flex-shrink-0">
-            <FaWallet size={20} className="text-white" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-white opacity-90">Current Balance</p>
-            <p className="text-2xl font-bold text-white mt-1">{balance}</p>
-          </div>
+      <div className="flex items-center">
+        <div className="p-2 sm:p-3 rounded-xl mr-3 sm:mr-4 flex-shrink-0 bg-white/20">
+          <FaWallet size={18} className="text-white sm:text-lg" />
         </div>
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-white text-sm font-semibold transition-all duration-200 backdrop-blur-sm"
-        >
-          Add Funds
-        </motion.button>
+        <div>
+          <p className="text-xs sm:text-sm font-medium text-white/80">Current Balance</p>
+          <p className="text-xl sm:text-2xl font-bold text-white mt-1">{balance}</p>
+        </div>
       </div>
+      <motion.button
+        whileHover={{ scale: 1.03 }}
+        whileTap={{ scale: 0.96 }}
+        className="px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-white text-xs sm:text-sm font-semibold transition-all duration-200 border border-white/60 bg-white/10"
+        onClick={() => {
+          navigate('/recharge');
+        }}
+      >
+        Add Funds
+      </motion.button>
     </motion.div>
   );
 
   const StatCard = ({ stat }) => (
     <motion.div
-      className="relative p-4 rounded-2xl bg-white border border-lime-100 shadow-sm hover:shadow-md transition-all duration-300"
-      whileHover={{ y: -2 }}
+      className="relative p-3 sm:p-4 rounded-2xl shadow-sm transition-all duration-300"
+      style={{ backgroundColor: '#FFFFFF', border: '1px solid #F4F4F4' }}
+      whileHover={{ y: -2, boxShadow: '0 8px 20px rgba(0,0,0,0.05)' }}
     >
-      <div className={`w-12 h-12 rounded-xl bg-gradient-to-r ${stat.color} flex items-center justify-center mb-3 mx-auto`}>
-        <div className="text-white text-lg">
+      <div
+        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center mb-2 sm:mb-3 mx-auto"
+        style={{ backgroundColor: stat.color }}
+      >
+        <div className="text-white text-sm sm:text-lg">
           {stat.icon}
         </div>
       </div>
-      <h3 className="text-2xl font-bold text-slate-950 text-center">{stat.value}</h3>
-      <p className="text-slate-600 text-sm text-center mt-1">{stat.label}</p>
+      <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-center" style={{ color: '#231F20' }}>
+        {stat.value}
+      </h3>
+      <p className="text-xs sm:text-sm text-center mt-1 leading-tight" style={{ color: '#555555' }}>
+        {stat.label}
+      </p>
     </motion.div>
   );
 
   const MenuLink = ({ item }) => (
     <motion.button
       onClick={() => item.onClick(navigate)}
-      className="relative w-full bg-white p-5 rounded-2xl shadow-sm hover:shadow-md flex items-center justify-between transition-all duration-300 transform border border-lime-100 overflow-hidden group"
+      className="relative w-full p-4 sm:p-5 rounded-2xl flex items-center justify-between transition-all duration-300 transform group text-left"
+      style={{ backgroundColor: '#FFFFFF', border: '1px solid #F4F4F4', boxShadow: '0 4px 10px rgba(0,0,0,0.03)' }}
       variants={cardVariants}
-      whileHover="hover"
-      whileTap="tap"
+      whileHover={{ y: -2, boxShadow: '0 10px 24px rgba(0,0,0,0.06)' }}
+      whileTap={{ scale: 0.98 }}
     >
       <div className="relative z-10 flex items-center">
-        <div className="w-10 h-10 rounded-lg bg-lime-50 flex items-center justify-center mr-4 group-hover:bg-lime-100 transition-colors duration-300">
-          <span className="text-lime-600 text-lg">{item.icon}</span>
+        <div
+          className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center mr-3 sm:mr-4 transition-colors duration-300"
+          style={{ backgroundColor: '#8DC63F' }}
+        >
+          <span className="text-white text-sm sm:text-lg">{item.icon}</span>
         </div>
-        <p className="text-lg font-semibold text-slate-950">{item.title}</p>
+        <p className="text-base sm:text-lg font-semibold" style={{ color: '#231F20' }}>
+          {item.title}
+        </p>
       </div>
-      <div className="relative z-10 flex items-center space-x-3">
+      <div className="relative z-10 flex items-center space-x-2 sm:space-x-3">
         {item.badge && (
-          <span className="bg-gradient-to-r from-lime-500 to-lime-500 text-white text-xs font-bold rounded-full px-2 py-1 min-w-[24px] text-center shadow-sm">
+          <span
+            className="text-xs font-bold rounded-full px-2 py-1 min-w-[20px] sm:min-w-[24px] text-center"
+            style={{ backgroundColor: '#8DC63F', color: '#FFFFFF', boxShadow: '0 2px 6px rgba(0,0,0,0.1)' }}
+          >
             {item.badge}
           </span>
         )}
-        <FaChevronRight className="text-lime-400 text-sm group-hover:text-lime-600 transition-colors duration-300" />
+        <FaChevronRight className="text-xs sm:text-sm" style={{ color: '#0072BC' }} />
       </div>
-      <motion.div
-        className="absolute inset-0 bg-gradient-to-r from-lime-500 to-lime-500 opacity-0 group-hover:opacity-5"
-        transition={{ duration: 0.3 }}
-      />
     </motion.button>
   );
 
   const SignOutButton = () => (
     <motion.button
       onClick={handleSignOut}
-      className="relative w-full px-6 py-4 lg:py-5 bg-white text-slate-950 rounded-2xl text-lg font-semibold shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-center space-x-3 overflow-hidden border border-red-200 group"
-      whileHover={{ scale: 1.02 }}
+      className="relative w-full px-4 py-3 sm:px-6 sm:py-4 lg:py-5 rounded-2xl text-base sm:text-lg font-semibold flex items-center justify-center space-x-2 sm:space-x-3 overflow-hidden"
+      style={{ backgroundColor: '#FFFFFF', border: '1px solid #F4F4F4', color: '#E53935', boxShadow: '0 4px 10px rgba(0,0,0,0.03)' }}
+      whileHover={{ scale: 1.02, boxShadow: '0 10px 24px rgba(0,0,0,0.06)' }}
       whileTap={{ scale: 0.98 }}
       variants={cardVariants}
     >
-      <FaSignOutAlt className="text-xl text-red-500 group-hover:text-red-600 transition-colors duration-300" />
-      <span className="text-red-500 group-hover:text-red-600 transition-colors duration-300">Sign Out</span>
-      <motion.div
-        className="absolute inset-0 bg-red-50 opacity-0 group-hover:opacity-100"
-        transition={{ duration: 0.3 }}
-      />
+      <FaSignOutAlt className="text-lg sm:text-xl" />
+      <span>Sign Out</span>
     </motion.button>
   );
 
   const ActionButton = ({ icon, title, onClick }) => (
     <motion.button
       onClick={onClick}
-      className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transition-all duration-200 transform border border-lime-100 group"
-      whileHover={{ y: -5, scale: 1.05 }}
+      className="flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl transition-all duration-200 transform group"
+      style={{ backgroundColor: '#FFFFFF', border: '1px solid #F4F4F4', boxShadow: '0 4px 10px rgba(0,0,0,0.03)' }}
+      whileHover={{ y: -5, scale: 1.05, boxShadow: '0 10px 24px rgba(0,0,0,0.06)' }}
       whileTap={{ scale: 0.95 }}
     >
-      <div className="w-12 h-12 rounded-xl bg-gradient-to-r from-lime-500 to-lime-500 flex items-center justify-center mb-3 group-hover:from-lime-600 group-hover:to-lime-600 transition-all duration-300">
-        <span className="text-white text-lg">{icon}</span>
+      <div
+        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center mb-2 sm:mb-3 transition-all duration-300"
+        style={{ backgroundColor: '#8DC63F' }}
+      >
+        <span className="text-white text-sm sm:text-lg">{icon}</span>
       </div>
-      <span className="text-sm font-semibold text-slate-950 group-hover:text-lime-700 transition-colors duration-300">{title}</span>
+      <span
+        className="text-xs sm:text-sm font-semibold text-center leading-tight"
+        style={{ color: '#231F20' }}
+      >
+        {title}
+      </span>
     </motion.button>
   );
 
   return (
     <motion.div
-      className="min-h-screen bg-gradient-to-br from-lime-50 via-white to-lime-50 font-sans relative"
+      className="min-h-screen font-sans relative pb-20 sm:pb-8"
+      style={{ backgroundColor: '#FFFFFF' }} // Body white
       variants={containerVariants}
       initial="hidden"
       animate="visible"
     >
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-        }} />
-      </div>
+      <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 lg:px-8 relative z-10 max-w-screen-xl">
+        <HeaderBar />
 
-      <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         <AnimatePresence>
           {error && (
             <motion.div
-              className="bg-red-50 text-red-700 p-4 rounded-xl mb-6 max-w-2xl mx-auto shadow-sm border border-red-200"
+              className="p-3 sm:p-4 rounded-xl mb-4 sm:mb-6 max-w-2xl mx-auto shadow-sm border text-sm sm:text-base"
+              style={{ backgroundColor: '#FFEBEE', borderColor: '#FFCDD2', color: '#C62828' }}
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
@@ -289,23 +338,23 @@ const Profile = ({ setIsAuthenticated }) => {
         </AnimatePresence>
 
         {/* --- Mobile & Tablet View (Default up to lg) --- */}
-        <div className="block lg:hidden space-y-6 max-w-2xl mx-auto">
+        <div className="block lg:hidden space-y-4 sm:space-y-6 max-w-2xl mx-auto">
           <HeaderCard />
           <BalanceStatCard balance={user.balance} />
-          
+
           {/* Stats Grid */}
-          <motion.div className="grid grid-cols-3 gap-3" variants={containerVariants}>
+          <motion.div className="grid grid-cols-3 gap-2 sm:gap-3" variants={containerVariants}>
             {stats.map(stat => (
               <StatCard key={stat.id} stat={stat} />
             ))}
           </motion.div>
-          
-          <div className="grid grid-cols-2 gap-4">
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {actionButtons.map(btn => (
               <ActionButton key={btn.id} icon={btn.icon} title={btn.title} onClick={() => btn.onClick(navigate)} />
             ))}
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             {menuItems.map(item => (
               <MenuLink key={item.id} item={item} />
             ))}
@@ -314,23 +363,23 @@ const Profile = ({ setIsAuthenticated }) => {
         </div>
 
         {/* --- Desktop Layout (lg+) --- */}
-        <div className="hidden lg:grid grid-cols-3 gap-8 max-w-screen-xl mx-auto">
-          <div className="col-span-1 flex flex-col space-y-8">
+        <div className="hidden lg:grid grid-cols-3 gap-6 lg:gap-8 max-w-screen-xl mx-auto">
+          <div className="col-span-1 flex flex-col space-y-6 lg:space-y-8">
             <HeaderCard />
             <BalanceStatCard balance={user.balance} />
-            <motion.div className="grid grid-cols-1 gap-4" variants={containerVariants}>
+            <motion.div className="grid grid-cols-1 gap-3 lg:gap-4" variants={containerVariants}>
               {stats.map(stat => (
                 <StatCard key={stat.id} stat={stat} />
               ))}
             </motion.div>
           </div>
-          <div className="col-span-2 flex flex-col space-y-8">
+          <div className="col-span-2 flex flex-col space-y-6 lg:space-y-8">
             <div className="grid grid-cols-2 gap-4">
               {actionButtons.map(btn => (
                 <ActionButton key={btn.id} icon={btn.icon} title={btn.title} onClick={() => btn.onClick(navigate)} />
               ))}
             </div>
-            <div className="space-y-4">
+            <div className="space-y-3 lg:space-y-4">
               {menuItems.map(item => (
                 <MenuLink key={item.id} item={item} />
               ))}
@@ -339,6 +388,12 @@ const Profile = ({ setIsAuthenticated }) => {
           </div>
         </div>
       </div>
+
+      {/* Guideline: potential line at bottom of main menu page */}
+      <div
+        className="w-full h-[3px] mt-4"
+        style={{ backgroundColor: '#8DC63F' }}
+      />
     </motion.div>
   );
 };
