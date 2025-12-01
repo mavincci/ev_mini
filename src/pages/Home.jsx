@@ -12,6 +12,7 @@ import {
   FaList,
   FaPhone,
   FaQrcode,
+  FaLocationArrow, 
 } from 'react-icons/fa';
 import api from '../services/api';
 
@@ -30,16 +31,18 @@ const Home = () => {
   const [activeTab, setActiveTab] = useState('stationInfo');
   const [favorites, setFavorites] = useState([]);
   const [searchHistory, setSearchHistory] = useState([]);
-  const [evseStatuses, setEvseStatuses] = useState([]);
-  const [connectorTypes, setConnectorTypes] = useState([]);
-  const [chargeModes, setChargeModes] = useState([]);
+  const [connectorTypes, setConnectorTypes] = useState(['CCS', 'TYPE1', 'TYPE2', 'CHADEMO', 'GB_T', 'NACS']);
+  const [chargeModes, setChargeModes] = useState(['AC', 'DC']);
   const [isUserLoggedIn, setIsUserLoggedIn] = useState(true);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [userLocation, setUserLocation] = useState(null);
 
-  // Map API statuses to internal statuses
+  // Status mapping based on new API
   const statusMapping = {
-    ACTIVE: 'available',
-    INACTIVE: 'occupied',
-    MAINTENANCE: 'maintenance',
+    available: 'available',
+    charging: 'occupied',
+    offline: 'maintenance',
+    maintenance: 'maintenance',
   };
 
   const reverseStatusMapping = Object.fromEntries(
@@ -47,10 +50,9 @@ const Home = () => {
   );
 
   const filterCount = Object.values(filters).filter((val) => val && val !== 0).length;
-
+  
   useEffect(() => {
     const initializeMap = async () => {
-      // Grandmaster move: Clean, robust error handling and map initialization logic
       if (window.googleMapsLoadError) {
         setMapError('Failed to load Google Maps API. Please check your API key.');
         return;
@@ -70,7 +72,6 @@ const Home = () => {
         const googleMap = new window.google.maps.Map(mapRef.current, {
           center: { lat: 9.0, lng: 38.74 },
           zoom: 13,
-          mapId: 'YOUR_MAP_ID',
           disableDefaultUI: false,
           gestureHandling: 'greedy',
           styles: [
@@ -82,141 +83,118 @@ const Home = () => {
         setMap(googleMap);
         mapRef.current._googleMapInstance = googleMap;
 
-        const checkAuth = async () => {
-          try {
-            await api.get('/auth/check');
-          } catch (error) {
-            if (error.response?.status === 403) {
-              setIsUserLoggedIn(false);
-            } else {
-              console.error('Authentication check failed:', error);
-            }
-          }
-        };
-        await checkAuth();
-
-        if (isUserLoggedIn) {
-          const [statusResponse, connectorResponse, modeResponse, siteResponse] = await Promise.allSettled([
-            api.get('/charging/evse/status_values'),
-            api.get('/charging/connectors/connector_types'),
-            api.get('/charging/connectors/charge_modes'),
-            api.get('/charging/sites/get_all'),
-          ]);
-
-          const fetchedStatuses = statusResponse.value?.data?.body || ['ACTIVE', 'INACTIVE', 'MAINTENANCE'];
-          setEvseStatuses(fetchedStatuses);
-
-          const fetchedConnectorTypes = connectorResponse.value?.data?.body || ['TYPE1', 'TYPE2', 'CCS', 'CHADEMO', 'GB_T', 'NACS'];
-          setConnectorTypes(fetchedConnectorTypes);
-
-          const fetchedChargeModes = modeResponse.value?.data?.body || ['AC', 'DC'];
-          setChargeModes(fetchedChargeModes);
-
-          let fetchedStations = [];
-          if (siteResponse.status === 'fulfilled' && siteResponse.value?.data?.statusCode === 201 && Array.isArray(siteResponse.value?.data?.body?.items)) {
-            const stationsData = siteResponse.value.data.body.items;
-            const stationsWithDetails = await Promise.all(
-              stationsData.map(async (item) => {
-                const lat = Number(item.latitude);
-                const lng = Number(item.longitude);
-                const validLat = lat >= -90 && lat <= 90 ? lat : 9.0;
-                const validLng = lng >= -180 && lng <= 180 ? lng : 38.74;
-
-                const pricingParts = [];
-                if (item.acPricing) pricingParts.push(`AC: ${item.acPricing.energyKwh} ETB/kWh`);
-                if (item.dcPricing) pricingParts.push(`DC: ${item.dcPricing.energyKwh} ETB/kWh`);
-                const pricingString = pricingParts.length ? pricingParts.join(', ') : 'Pricing not available';
-
-                let guns = [];
-                try {
-                  const devicesResponse = await api.get(`/charging/sites/devices/${item.id}`);
-                  if (devicesResponse.data.statusCode === 200 && Array.isArray(devicesResponse.data.body)) {
-                    const evses = devicesResponse.data.body;
-                    guns = await Promise.all(
-                      evses.map(async (evse) => {
-                        try {
-                          const connectorsResponse = await api.get(`/charging/evse/connectors/${evse.id}`);
-                          if (connectorsResponse.data.statusCode === 200 && Array.isArray(connectorsResponse.data.body)) {
-                            return connectorsResponse.data.body.map((connector) => ({
-                              id: connector.id,
-                              type: connector.chargeMode || 'DC',
-                              power: connector.maxPowerKw || 50,
-                              status: statusMapping[evse.status] || 'available',
-                              connector: connector.connectorType || 'CCS2',
-                            }));
-                          }
-                        } catch (error) {
-                          console.error(`Failed to fetch connectors for EVSE ${evse.id}:`, error);
-                        }
-                        return [];
-                      })
-                    ).then((results) => results.flat());
-                  }
-                } catch (error) {
-                  console.error(`Failed to fetch devices for site ${item.id}:`, error);
-                }
-
-                return {
-                  id: item.id,
-                  name: item.name || 'Unknown Station',
-                  lat: validLat,
-                  lng: validLng,
-                  address: item.address || 'No address provided',
-                  hours: item.hours || 'N/A',
-                  contact: item.contact || 'N/A',
-                  pricing: pricingString,
-                  facilities: item.facilities || [],
-                  image: `https://placehold.co/400x250/E0F2F1/047857?text=${encodeURIComponent(item.name || 'Station')}`,
-                  guns,
-                  distance: item.distance || 0,
-                };
-              })
-            );
-            fetchedStations = stationsWithDetails;
-          }
-
-          setStations(fetchedStations);
-          setFilteredStations(fetchedStations);
-
-          const markers = fetchedStations.map((station) => {
-            const marker = new window.google.maps.marker.AdvancedMarkerElement({
-              position: { lat: station.lat, lng: station.lng },
-              map: googleMap,
-              title: station.name,
-              content: new window.google.maps.marker.PinElement({
-                background: '#10B981',
-                borderColor: '#059669',
-                glyphColor: 'white',
-              }).element,
-            });
-            marker.addListener('click', () => {
-              setSelectedStation(station);
-              setSelectedGun(null);
-              setActiveTab('stationInfo');
-            });
-            return marker;
-          });
-          mapRef.current._googleMapMarkers = markers;
+        // Check authentication
+        const token = localStorage.getItem('token');
+        if (!token) {
+          setIsUserLoggedIn(false);
+          return;
         }
 
+        // Fetch wallet balance
+        try {
+          const walletResponse = await api.get('/miniapp-get-wallet-balance');
+          if (walletResponse.data.success) {
+            setWalletBalance(walletResponse.data.balance);
+          }
+        } catch (error) {
+          console.error('Failed to fetch wallet balance:', error);
+        }
+
+        // Fetch stations using new API endpoint
+        try {
+          const stationsResponse = await api.get('/miniapp-get-stations');
+          console.log('Stations response:', stationsResponse.data);
+
+          if (stationsResponse.data.success && Array.isArray(stationsResponse.data.stations)) {
+            const stationsData = stationsResponse.data.stations;
+            
+            const stationsWithDetails = await Promise.all(
+              stationsData.map(async (station) => {
+                try {
+                  // Fetch station details for each station
+                  const detailsResponse = await api.get(`/miniapp-get-station-details?station_id=${station.id}`);
+                  const stationDetails = detailsResponse.data.station;
+                  
+                  return {
+                    id: station.id,
+                    name: station.name || 'Unknown Station',
+                    lat: Number(station.latitude) || 9.0,
+                    lng: Number(station.longitude) || 38.74,
+                    address: station.location || 'No address provided',
+                    hours: stationDetails?.operating_hours || '24/7',
+                    contact: stationDetails?.contact_info || 'N/A',
+                    pricing: formatPricing(stationDetails?.tariffs),
+                    facilities: stationDetails?.amenities || [],
+                    image: `https://placehold.co/400x250/E0F2F1/047857?text=${encodeURIComponent(station.name || 'Station')}`,
+                    guns: formatGuns(station, stationDetails),
+                    distance: station.distance_km || 0,
+                    status: station.status || 'available',
+                    max_power_kw: station.max_power_kw || 50,
+                    connector_type: station.connector_type || 'CCS',
+                    qr_code_data: stationDetails?.qr_code_data || `STATION_${station.id}`,
+                  };
+                } catch (error) {
+                  console.error(`Failed to fetch details for station ${station.id}:`, error);
+                  return formatBasicStation(station);
+                }
+              })
+            );
+
+            setStations(stationsWithDetails);
+            setFilteredStations(stationsWithDetails);
+            createMapMarkers(googleMap, stationsWithDetails);
+          }
+        } catch (error) {
+          console.error('Failed to fetch stations:', error);
+          setMapError('Failed to load charging stations. Please try again later.');
+        }
+
+        // Load favorites
         const savedFavorites = JSON.parse(localStorage.getItem('favorites') || '[]');
         setFavorites(savedFavorites);
 
+        // Get user location
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(
             (position) => {
-              const pos = { lat: position.coords.latitude, lng: position.coords.longitude };
+              const pos = { 
+                lat: position.coords.latitude, 
+                lng: position.coords.longitude 
+              };
+              setUserLocation(pos);
               googleMap.setCenter(pos);
-              new window.google.maps.marker.AdvancedMarkerElement({
+              
+              // Create cyan marker for user location
+              const userLocationMarker = new window.google.maps.Marker({
                 position: pos,
                 map: googleMap,
                 title: 'Your Location',
-                content: new window.google.maps.marker.PinElement({
-                  background: '#3B82F6',
-                  borderColor: '#2563EB',
-                  glyphColor: 'white',
-                }).element,
+                icon: {
+                  path: window.google.maps.SymbolPath.CIRCLE,
+                  fillColor: '#00BCD4', // Cyan color
+                  fillOpacity: 1,
+                  strokeColor: '#00796B',
+                  strokeWeight: 2,
+                  scale: 10
+                },
+                zIndex: 1000 // Ensure it appears above other markers
               });
+              
+              // Add a circle around user location
+              const userLocationCircle = new window.google.maps.Circle({
+                strokeColor: '#00BCD4',
+                strokeOpacity: 0.3,
+                strokeWeight: 1,
+                fillColor: '#00BCD4',
+                fillOpacity: 0.1,
+                map: googleMap,
+                center: pos,
+                radius: 500 // 500 meters radius
+              });
+
+              // Store references for cleanup
+              mapRef.current._userLocationMarker = userLocationMarker;
+              mapRef.current._userLocationCircle = userLocationCircle;
             },
             (error) => {
               console.error('Geolocation error:', error);
@@ -228,6 +206,95 @@ const Home = () => {
         setMapError('Failed to initialize map: ' + error.message);
       }
     };
+
+    // Helper functions for station formatting
+    const formatPricing = (tariffs) => {
+      if (!tariffs || !Array.isArray(tariffs)) return 'Pricing not available';
+      return tariffs.map(tariff => 
+        `${tariff.name}: ${tariff.electricity_fee_per_kwh} ETB/kWh`
+      ).join(', ');
+    };
+
+    const formatGuns = (station, stationDetails) => {
+      if (!station) return [];
+      
+      // Create guns array from station data
+      return [{
+        id: '1',
+        type: station.connector_type?.includes('AC') ? 'AC' : 'DC',
+        power: station.max_power_kw || 50,
+        status: statusMapping[station.status] || 'available',
+        connector: station.connector_type || 'CCS',
+        is_available: station.status === 'available',
+      }];
+    };
+
+    const formatBasicStation = (station) => ({
+      id: station.id,
+      name: station.name || 'Unknown Station',
+      lat: Number(station.latitude) || 9.0,
+      lng: Number(station.longitude) || 38.74,
+      address: station.location || 'No address provided',
+      hours: '24/7',
+      contact: 'N/A',
+      pricing: 'Pricing not available',
+      facilities: [],
+      image: `https://placehold.co/400x250/E0F2F1/047857?text=${encodeURIComponent(station.name || 'Station')}`,
+      guns: [{
+        id: '1',
+        type: 'DC',
+        power: station.max_power_kw || 50,
+        status: statusMapping[station.status] || 'available',
+        connector: station.connector_type || 'CCS',
+        is_available: station.status === 'available',
+      }],
+      distance: station.distance_km || 0,
+      qr_code_data: `STATION_${station.id}`,
+    });
+
+   const createMapMarkers = (googleMap, stations) => {
+  // Clear old markers if any
+  if (mapRef.current._googleMapMarkers && Array.isArray(mapRef.current._googleMapMarkers)) {
+    mapRef.current._googleMapMarkers.forEach((m) => m.setMap(null));
+  }
+
+  const markers = stations.map((station) => {
+    const marker = new window.google.maps.Marker({
+      position: { lat: station.lat, lng: station.lng },
+      map: googleMap,
+      title: station.name,
+      icon: {
+        path: window.google.maps.SymbolPath.CIRCLE,
+        fillColor: '#8DC63F', // Lime green color
+        fillOpacity: 1,
+        strokeColor: '#FFFFFF',
+        strokeWeight: 2,
+        scale: 12
+      },
+      label: {
+        text: '⚡', // Charging symbol
+        color: '#FFFFFF',
+        fontSize: '12px',
+        fontWeight: 'bold'
+      }
+    });
+
+    marker.addListener('click', () => {
+      setSelectedStation(station);
+      setSelectedGun(null);
+      setActiveTab('stationInfo');
+
+      // Optional: center on clicked marker with slight zoom
+      googleMap.panTo(marker.getPosition());
+      googleMap.setZoom(16);
+    });
+
+    return marker;
+  });
+
+  mapRef.current._googleMapMarkers = markers;
+};
+
 
     if (window.googleMapsLoaded) {
       initializeMap();
@@ -258,13 +325,21 @@ const Home = () => {
         station.address.toLowerCase().includes(searchLower);
 
       const connectorTypeMatch =
-        !currentFilters.connectorType || (station.guns && station.guns.some((gun) => gun.connector === currentFilters.connectorType));
+        !currentFilters.connectorType || 
+        (station.guns && station.guns.some((gun) => gun.connector === currentFilters.connectorType));
+      
       const chargeModeMatch =
-        !currentFilters.chargeMode || (station.guns && station.guns.some((gun) => gun.type === currentFilters.chargeMode));
+        !currentFilters.chargeMode || 
+        (station.guns && station.guns.some((gun) => gun.type === currentFilters.chargeMode));
+      
       const powerMatch =
-        currentFilters.power === 0 || (station.guns && station.guns.some((gun) => gun.power >= currentFilters.power));
+        currentFilters.power === 0 || 
+        (station.guns && station.guns.some((gun) => gun.power >= currentFilters.power));
+      
       const availabilityMatch =
-        !currentFilters.availability || (station.guns && station.guns.some((gun) => gun.status === currentFilters.availability));
+        !currentFilters.availability || 
+        (station.guns && station.guns.some((gun) => gun.status === currentFilters.availability));
+      
       return matchesSearch && connectorTypeMatch && chargeModeMatch && powerMatch && availabilityMatch;
     });
     setFilteredStations(filtered);
@@ -297,6 +372,14 @@ const Home = () => {
     setFilters(newFilters);
     applyFilters(search, newFilters);
   };
+  const recenterToUser = () => {
+  if (map && userLocation) {
+    map.panTo(userLocation);
+    map.setZoom(15); // tweak zoom level if you want closer/further
+  } else {
+    console.warn('User location not available yet');
+  }
+};
 
   const toggleFavorite = (stationId) => {
     setFavorites((prev) => {
@@ -314,117 +397,157 @@ const Home = () => {
     setActiveTab('chargingGuns');
   };
 
-  const startCharging = (gun, station) => {
-    if (gun.status !== 'available') {
+  const startCharging = async (gun, station) => {
+    if (!gun.is_available) {
       alert('Connector is not available. Please select an available one.');
       return;
     }
-    window.location.hash = `/qr-scan?siteId=${station.id}&gunId=${gun.id}`;
+
+    // Check wallet balance
+    if (walletBalance <= 0) {
+      alert('Insufficient wallet balance. Please top up your wallet before charging.');
+      return;
+    }
+
+    try {
+      // Start charging using new API endpoint
+      const response = await api.post('/miniapp-start-charging', {
+        qr_data: station.qr_code_data || `STATION_${station.id}`
+      });
+
+      if (response.data.success) {
+        // Navigate to charging session page
+        window.location.hash = `/charging-session?sessionId=${response.data.session.session_id}`;
+      } else {
+        alert('Failed to start charging: ' + (response.data.error || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Failed to start charging:', error);
+      if (error.response?.data?.error === 'Insufficient wallet balance. Please top up your wallet.') {
+        alert('Insufficient wallet balance. Please top up your wallet before charging.');
+      } else {
+        alert('Failed to start charging. Please try again.');
+      }
+    }
   };
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-br from-slate-50 via-white to-gray-100 font-sans text-slate-950">
       {/* Top Search and Filter Bar */}
-     <motion.div
-    className="sticky top-0 z-20 p-4 sm:p-6 shadow-xl border-b"
-    style={{
-        backgroundColor: "#8DC63F",      // Lemon Green
-        borderColor: "#8DC63F",
-        backdropFilter: "blur(10px)",
-    }}
-    initial={{ y: -100, opacity: 0 }}
-    animate={{ y: 0, opacity: 1 }}
-    transition={{ type: "spring", stiffness: 120, damping: 20 }}
->
-    <div className="flex items-center space-x-4 max-w-7xl mx-auto">
-        <div className="relative flex-1">
+      <motion.div
+        className="sticky top-0 z-20 p-4 sm:p-6 shadow-xl border-b"
+        style={{
+          backgroundColor: "#8DC63F",
+          borderColor: "#8DC63F",
+          backdropFilter: "blur(10px)",
+        }}
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 120, damping: 20 }}
+      >
+        <div className="flex items-center space-x-4 max-w-7xl mx-auto">
+          <div className="relative flex-1">
             <FaSearch
-                className="absolute left-4 top-1/2 -translate-y-1/2"
-                style={{ color: "#231F20" }} // Black text
+              className="absolute left-4 top-1/2 -translate-y-1/2"
+              style={{ color: "#231F20" }}
             />
             <input
-                type="text"
-                value={search}
-                onChange={handleSearch}
-                placeholder="Search services, packages, or information..."
-                className="w-full pl-12 pr-6 py-3 rounded-full shadow-sm focus:outline-none transition-all duration-300 hover:shadow-md"
-                style={{
-                    backgroundColor: "#FFFFFF",
-                    border: "1px solid #F4F4F4",
-                    color: "#231F20",
-                }}
+              type="text"
+              value={search}
+              onChange={handleSearch}
+              placeholder="Search charging stations..."
+              className="w-full pl-12 pr-6 py-3 rounded-full shadow-sm focus:outline-none transition-all duration-300 hover:shadow-md"
+              style={{
+                backgroundColor: "#FFFFFF",
+                border: "1px solid #F4F4F4",
+                color: "#231F20",
+              }}
             />
-        </div>
+          </div>
 
-        <motion.button
+          <motion.button
             onClick={toggleFilters}
             className="relative p-3 rounded-full shadow-md transition-all duration-300"
             style={{
-                background:
-                    filterCount > 0
-                        ? "linear-gradient(to right, #8DC63F, #A7D86C)"
-                        : "#FFFFFF",
-                color: filterCount > 0 ? "#231F20" : "#231F20",
-                border: filterCount > 0 ? "none" : "1px solid #F4F4F4",
+              background:
+                filterCount > 0
+                  ? "linear-gradient(to right, #8DC63F, #A7D86C)"
+                  : "#FFFFFF",
+              color: filterCount > 0 ? "#231F20" : "#231F20",
+              border: filterCount > 0 ? "none" : "1px solid #F4F4F4",
             }}
             aria-expanded={showFilters}
             aria-controls="filter-panel"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-        >
+          >
             <FaFilter className="text-lg" />
             {filterCount > 0 && (
-                <motion.span
-                    className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold border-2 border-white"
-                    style={{ backgroundColor: "#0072BC" }} // Dark Blue
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 500 }}
-                >
-                    {filterCount}
-                </motion.span>
+              <motion.span
+                className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold border-2 border-white"
+                style={{ backgroundColor: "#0072BC" }}
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500 }}
+              >
+                {filterCount}
+              </motion.span>
             )}
-        </motion.button>
-    </div>
+          </motion.button>
+        </div>
 
-    {/* Recent Searches */}
-    {search && searchHistory.length > 0 && (
-        <motion.div
+        {/* Wallet Balance */}
+        {isUserLoggedIn && (
+          <motion.div
+            className="mt-4 max-w-7xl mx-auto"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <div className="inline-flex items-center bg-white rounded-full px-4 py-2 shadow-sm">
+              <span className="text-sm font-medium text-gray-600 mr-2">Wallet Balance:</span>
+              <span className="text-lg font-bold text-green-600">{walletBalance.toFixed(2)} ETB</span>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Recent Searches */}
+        {search && searchHistory.length > 0 && (
+          <motion.div
             className="mt-4 max-w-7xl mx-auto flex flex-wrap gap-2 text-sm"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-        >
+          >
             <span className="font-medium" style={{ color: "#231F20" }}>
-                Recent searches:
+              Recent searches:
             </span>
 
             {searchHistory.map((item, index) => (
-                <motion.span
-                    key={index}
-                    onClick={() => {
-                        setSearch(item);
-                        applyFilters(item, filters);
-                    }}
-                    className="rounded-full px-3 py-1.5 cursor-pointer transition-colors text-sm"
-                    style={{
-                        backgroundColor: "#F4F4F4",
-                        color: "#231F20",
-                    }}
-                    whileHover={{
-                        scale: 1.05,
-                        backgroundColor: "#8DC63F",
-                        color: "#FFFFFF",
-                    }}
-                    whileTap={{ scale: 0.95 }}
-                >
-                    {item}
-                </motion.span>
+              <motion.span
+                key={index}
+                onClick={() => {
+                  setSearch(item);
+                  applyFilters(item, filters);
+                }}
+                className="rounded-full px-3 py-1.5 cursor-pointer transition-colors text-sm"
+                style={{
+                  backgroundColor: "#F4F4F4",
+                  color: "#231F20",
+                }}
+                whileHover={{
+                  scale: 1.05,
+                  backgroundColor: "#8DC63F",
+                  color: "#FFFFFF",
+                }}
+                whileTap={{ scale: 0.95 }}
+              >
+                {item}
+              </motion.span>
             ))}
-        </motion.div>
-    )}
-</motion.div>
-
+          </motion.div>
+        )}
+      </motion.div>
 
       {/* Filter Panel Modal */}
       <AnimatePresence>
@@ -515,11 +638,9 @@ const Home = () => {
                     className="w-full p-3 border border-gray-200 rounded-lg bg-gray-50 shadow-inner focus:outline-none focus:ring-2 focus:ring-lime-300 text-sm"
                   >
                     <option value="">All Statuses</option>
-                    {evseStatuses.map((status) => (
-                      <option key={status} value={statusMapping[status] || status.toLowerCase()}>
-                        {status.charAt(0) + status.slice(1).toLowerCase()}
-                      </option>
-                    ))}
+                    <option value="available">Available</option>
+                    <option value="occupied">Occupied</option>
+                    <option value="maintenance">Maintenance</option>
                   </select>
                 </div>
               </div>
@@ -544,14 +665,13 @@ const Home = () => {
 
       {/* Main Content Area */}
       <div
-  className={`relative flex-1 overflow-hidden transition-all duration-300 
-    ${showList 
-      ? "m-4 rounded-3xl shadow-2xl border border-gray-200 bg-white" 
-      : "m-0 rounded-none shadow-none border-none bg-transparent"
-    }
-  `}
->
-
+        className={`relative flex-1 overflow-hidden transition-all duration-300 
+          ${showList 
+            ? "m-4 rounded-3xl shadow-2xl border border-gray-200 bg-white" 
+            : "m-0 rounded-none shadow-none border-none bg-transparent"
+          }
+        `}
+      >
         {mapError ? (
           <motion.div
             className="flex flex-col items-center justify-center h-full text-center text-gray-700 bg-gray-50 rounded-3xl p-6"
@@ -578,6 +698,19 @@ const Home = () => {
               role="region"
               aria-label="Map of charging stations"
             />
+                  {/* Recenter to user location button */}
+      {!showList && userLocation && (
+        <motion.button
+          onClick={recenterToUser}
+          className="absolute z-10 bottom-24 right-16 p-3 rounded-full bg-white border border-gray-200 shadow-lg"
+          aria-label="Recenter to my location"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <FaLocationArrow className="text-slate-700" />
+        </motion.button>
+      )}
+
 
             {/* Station List View */}
             <AnimatePresence>
@@ -612,12 +745,12 @@ const Home = () => {
                             <FaChargingStation className="mr-2 text-lime-300" />
                             <span
                               className={`font-semibold ${
-                                station.guns.some((gun) => gun.status === 'available')
+                                station.guns.some((gun) => gun.is_available)
                                   ? 'text-lime-600'
                                   : 'text-orange-600'
                               }`}
                             >
-                              {station.guns.some((gun) => gun.status === 'available')
+                              {station.guns.some((gun) => gun.is_available)
                                 ? 'Available'
                                 : 'No connectors available'}
                             </span>
@@ -651,7 +784,7 @@ const Home = () => {
                         </button>
                       ) : (
                         <p className="mt-4 text-sm">
-                          Please <a href="/login" className="text-lime-600 hover:underline">log in</a> to view charging stations.
+                          Please <a href="/auth/signin" className="text-lime-600 hover:underline">log in</a> to view charging stations.
                         </p>
                       )}
                     </div>
@@ -688,7 +821,6 @@ const Home = () => {
         {selectedStation && !selectedGun && (
          <motion.div
             className="border border-slate-300 max-h-[80vh] mx-auto p-6 fixed inset-x-0 bottom-0 bg-white lg:max-h-[90vh] lg:mb-6 my-auto lg:max-w-[80%] rounded-t-3xl shadow-2xl z-60 overflow-y-auto max-w-4xl scrollbar-thin scrollbar-thumb-lime-300 scrollbar-track-gray-100"
-            // style={{ paddingBottom: 'env(safe-area-inset-bottom, 70px)' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -766,6 +898,12 @@ const Home = () => {
                       Facilities: {selectedStation.facilities.length ? selectedStation.facilities.join(', ') : 'None'}
                     </span>
                   </p>
+                  <p className="flex items-center">
+                    <FaBolt className="mr-3 text-lime-300" />
+                    <span className="font-semibold text-slate-950">
+                      Max Power: {selectedStation.max_power_kw} kW
+                    </span>
+                  </p>
                 </motion.div>
               )}
               {activeTab === 'chargingGuns' && (
@@ -782,7 +920,7 @@ const Home = () => {
                         <li
                           key={gun.id}
                           className={`p-4 rounded-xl shadow-sm border ${
-                            gun.status === 'available' ? 'border-lime-200 bg-lime-50' : 'border-orange-200 bg-orange-50'
+                            gun.is_available ? 'border-lime-200 bg-lime-50' : 'border-orange-200 bg-orange-50'
                           } flex justify-between items-center cursor-pointer hover:shadow-md transition-all duration-200`}
                           onClick={() => showGunDetails(gun, selectedStation)}
                         >
@@ -795,12 +933,10 @@ const Home = () => {
                             </p>
                             <p
                               className={`text-sm font-medium mt-1 ${
-                                gun.status === 'available' ? 'text-lime-600' : 'text-orange-600'
+                                gun.is_available ? 'text-lime-600' : 'text-orange-600'
                               }`}
                             >
-                              Status:{' '}
-                              {reverseStatusMapping[gun.status] ||
-                                gun.status.charAt(0).toUpperCase() + gun.status.slice(1)}
+                              Status: {gun.is_available ? 'Available' : 'Unavailable'}
                             </p>
                           </div>
                           <FaBolt className="text-2xl text-lime-300" />
@@ -850,8 +986,6 @@ const Home = () => {
         {selectedGun && selectedStation && (
           <motion.div
            className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 pt-8 rounded-3xl shadow-2xl z-60 max-h-[85vh] overflow-y-auto max-w-4xl w-full scrollbar-thin scrollbar-thumb-lime-300 scrollbar-track-gray-100"
-
-            // style={{ paddingBottom: 'env(safe-area-inset-bottom, 70px)' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -882,12 +1016,10 @@ const Home = () => {
                 <FaCarBattery className="mr-3 text-lime-300" />
                 <span
                   className={`font-semibold text-slate-950 ${
-                    selectedGun.status === 'available' ? 'text-lime-600' : 'text-orange-600'
+                    selectedGun.is_available ? 'text-lime-600' : 'text-orange-600'
                   }`}
                 >
-                  Status:{' '}
-                  {reverseStatusMapping[selectedGun.status] ||
-                    selectedGun.status.charAt(0).toUpperCase() + selectedGun.status.slice(1)}
+                  Status: {selectedGun.is_available ? 'Available' : 'Unavailable'}
                 </span>
               </p>
               <p className="flex items-center">
@@ -903,11 +1035,11 @@ const Home = () => {
               <button
                 onClick={() => startCharging(selectedGun, selectedStation)}
                 className={`flex-1 px-6 py-3 bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 rounded-xl text-sm font-semibold shadow-md hover:from-lime-400 hover:to-lime-300 transition-colors flex items-center justify-center ${
-                  selectedGun.status !== 'available' ? 'opacity-50 cursor-not-allowed' : ''
+                  !selectedGun.is_available ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
-                disabled={selectedGun.status !== 'available'}
+                disabled={!selectedGun.is_available}
               >
-                <FaQrcode className="mr-2" /> Scan QR
+                <FaQrcode className="mr-2" /> Start Charging
               </button>
               <button
                 onClick={() => setSelectedGun(null)}

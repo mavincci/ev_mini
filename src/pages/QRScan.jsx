@@ -1,40 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BrowserQRCodeReader } from '@zxing/library';
-import { FaQrcode, FaCamera, FaCheckCircle, FaExclamationTriangle, FaRedo } from 'react-icons/fa';
+import { FaQrcode, FaCamera, FaCheckCircle, FaExclamationTriangle, FaRedo, FaBolt } from 'react-icons/fa';
 import { useLocation, useNavigate } from 'react-router-dom';
+import api from '../services/api';
 
 const QRScan = () => {
   const videoRef = useRef(null);
   const codeReader = useRef(null);
   const streamRef = useRef(null);
   const mountedRef = useRef(true);
+
   const [error, setError] = useState(null);
   const [isScanning, setIsScanning] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [scannedData, setScannedData] = useState(null);
+  const [processing, setProcessing] = useState(false);
+  const [needsManualStart, setNeedsManualStart] = useState(false);
+
   const location = useLocation();
   const navigate = useNavigate();
-  const params = new URLSearchParams(location.search);
-  const siteIdFromQuery = params.get('siteId');
-  const gunIdFromQuery = params.get('gunId');
-
-  // Mock data for validation
-  const mockQRResponse = {
-    statusCode: 200,
-    body: {
-      siteId: '123',
-      gunId: '456',
-      chargePointId: '3', // Matches emulator's serial
-      station: {
-        id: '123',
-        name: 'Downtown Charging Hub',
-        address: '123 Main St, Addis Ababa',
-        pricing: 'AC: 15 ETB/kWh, DC: 15 ETB/kWh',
-        guns: [{ id: '456', type: 'DC', power: 50, status: 'available', connector: 'CCS2' }],
-      },
-    },
-  };
 
   const isWeChatMiniProgram = typeof wx !== 'undefined' && wx.getSystemInfo;
 
@@ -43,6 +28,7 @@ const QRScan = () => {
     setIsScanning(false);
     setCameraReady(false);
     setScannedData(null);
+    setNeedsManualStart(false);
 
     if (codeReader.current) {
       console.log('Resetting ZXing codeReader.');
@@ -63,7 +49,14 @@ const QRScan = () => {
   };
 
   const startScanner = async () => {
-    console.log('startScanner called. isScanning:', isScanning, 'scannedData:', !!scannedData, 'isWeChatMiniProgram:', isWeChatMiniProgram);
+    console.log(
+      'startScanner called. isScanning:',
+      isScanning,
+      'scannedData:',
+      !!scannedData,
+      'isWeChatMiniProgram:',
+      isWeChatMiniProgram
+    );
     if (isScanning || scannedData || !mountedRef.current) {
       console.log('Skipping startScanner: already scanning, scanned, or unmounted.');
       return;
@@ -78,6 +71,7 @@ const QRScan = () => {
     setIsScanning(true);
     setError(null);
     setCameraReady(false);
+    setNeedsManualStart(false);
 
     try {
       let stream;
@@ -118,34 +112,73 @@ const QRScan = () => {
       if (!isWeChatMiniProgram) {
         videoRef.current.srcObject = stream;
         console.log('Video srcObject set.');
+
+        // Try to start playback (may be blocked by browser)
+        try {
+          const playPromise = videoRef.current.play();
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise
+              .then(() => {
+                console.log('Video playback started.');
+                setNeedsManualStart(false);
+              })
+              .catch((e) => {
+                console.warn('Video play() was interrupted or blocked:', e);
+                // Browser requires user gesture
+                setNeedsManualStart(true);
+              });
+          }
+        } catch (e) {
+          console.warn('video.play() threw:', e);
+          setNeedsManualStart(true);
+        }
       } else {
         console.log('WeChat camera: Assuming videoRef compatibility.');
       }
 
+      // Fallback: mark camera ready when metadata is loaded & dimensions are valid
       videoRef.current.onloadedmetadata = () => {
-        if (!mountedRef.current || !videoRef.current) {
-          console.warn('onloadedmetadata failed: unmounted or null.');
-          return;
-        }
-        console.log('Video loadedmetadata fired:', `${videoRef.current.videoWidth}x${videoRef.current.videoHeight}`);
-        if (videoRef.current.videoWidth > 0 && videoRef.current.videoHeight > 0) {
-          setCameraReady(true);
-        } else {
-          console.error('Invalid video dimensions.');
-          setError('Camera stream not ready. Please retry.');
-          setIsScanning(false);
-          cleanupVideoAndScanner();
-        }
+        let attempts = 0;
+
+        const checkDimensions = () => {
+          if (!videoRef.current) return;
+
+          if (videoRef.current.videoWidth > 0 && videoRef.current.videoHeight > 0) {
+            console.log(
+              'Camera ready (onloadedmetadata):',
+              videoRef.current.videoWidth,
+              videoRef.current.videoHeight
+            );
+            setCameraReady(true);
+          } else if (attempts < 10) {
+            attempts++;
+            setTimeout(checkDimensions, 150);
+          } else {
+            console.error('Camera failed to initialize (onloadedmetadata).');
+            setError('Camera is not ready. Please try again.');
+            setIsScanning(false);
+            cleanupVideoAndScanner();
+          }
+        };
+
+        checkDimensions();
       };
 
+      // Also handle readiness via oncanplay (some browsers are quirky with onloadedmetadata)
       videoRef.current.oncanplay = () => {
         if (!mountedRef.current || !videoRef.current) {
           console.warn('oncanplay failed: unmounted or null.');
           return;
         }
-        console.log('oncanplay fired, video ready.');
+        const { videoWidth, videoHeight } = videoRef.current;
+        console.log('oncanplay fired, video ready:', videoWidth, videoHeight);
+
+        if (videoWidth > 0 && videoHeight > 0) {
+          setCameraReady(true);
+        }
       };
 
+      // Start decoding once video can play and has valid dimensions
       videoRef.current.addEventListener(
         'canplay',
         async () => {
@@ -153,49 +186,53 @@ const QRScan = () => {
             console.warn('Cannot decode: unmounted or refs invalid.');
             return;
           }
-          if (!isWeChatMiniProgram && (videoRef.current.videoWidth === 0 || videoRef.current.videoHeight === 0)) {
-            console.error('Video dimensions 0 on canplay.');
-            setError('Camera stream not ready. Please retry.');
-            setIsScanning(false);
-            setCameraReady(false);
-            cleanupVideoAndScanner();
+
+          const { videoWidth, videoHeight } = videoRef.current;
+          if (videoWidth === 0 || videoHeight === 0) {
+            console.error('Video dimensions 0 on canplay, delaying decoder start.');
             return;
           }
 
-          console.log('Starting QR code decoding...');
+          console.log('Starting QR code decoding now...');
+
           try {
-            await codeReader.current.decodeFromVideoDevice(null, videoRef.current, async (result, err) => {
-              if (!mountedRef.current) {
-                console.log('Decode callback fired but unmounted.');
-                return;
-              }
-              if (result) {
-                console.log('QR Code Scanned:', result.text);
-                setScannedData(result.text);
-                setIsScanning(false);
-                setCameraReady(false);
-                if (codeReader.current) {
-                  codeReader.current.reset();
+            await codeReader.current.decodeFromVideoDevice(
+              null,
+              videoRef.current,
+              async (result, err) => {
+                if (!mountedRef.current) {
+                  console.log('Decode callback fired but component unmounted.');
+                  return;
                 }
-              }
-              if (err) {
-                if (
-                  err.name !== 'NotFoundException' &&
-                  err.name !== 'NotFoundException2' &&
-                  err.name !== 'FormatException2' &&
-                  err.name !== 'ChecksumException2' &&
-                  err.message !== 't' &&
-                  err.message !== undefined
-                ) {
-                  console.error('Scanning error:', err);
-                  setError(`Scanning error: ${err.message || 'undefined'}`);
+
+                if (result) {
+                  console.log('QR Code Scanned:', result.text);
+                  setScannedData(result.text);
                   setIsScanning(false);
                   setCameraReady(false);
-                } else {
-                  console.warn(`Suppressed scanning error: ${err.name || err.message || 'undefined'}`);
+                  if (codeReader.current) {
+                    codeReader.current.reset();
+                  }
+                }
+
+                if (err) {
+                  // Ignore "no code in this frame" type errors
+                  if (
+                    err.name !== 'NotFoundException' &&
+                    err.name !== 'NotFoundException2' &&
+                    err.name !== 'FormatException2' &&
+                    err.name !== 'ChecksumException2' &&
+                    err.message !== 't' &&
+                    err.message !== undefined
+                  ) {
+                    console.error('Scanning error:', err);
+                    setError(`Scanning error: ${err.message || 'undefined'}`);
+                    setIsScanning(false);
+                    setCameraReady(false);
+                  }
                 }
               }
-            });
+            );
           } catch (decodeErr) {
             console.error('Failed to start QR decoder:', decodeErr);
             setError(`Failed to start QR decoder: ${decodeErr.message || 'undefined'}`);
@@ -218,9 +255,26 @@ const QRScan = () => {
     }
   };
 
+  const handleManualStart = async () => {
+    if (!videoRef.current) return;
+    try {
+      const playPromise = videoRef.current.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        await playPromise;
+      }
+      console.log('Manual video playback started.');
+      setNeedsManualStart(false);
+    } catch (e) {
+      console.error('Manual play() failed:', e);
+      setError('Unable to start camera. Please check browser permissions and try again.');
+    }
+  };
+
   useEffect(() => {
     if (!codeReader.current) {
-      codeReader.current = new BrowserQRCodeReader(undefined, { delayBetweenScanAttempts: 150 });
+      codeReader.current = new BrowserQRCodeReader(undefined, {
+        delayBetweenScanAttempts: 150,
+      });
       console.log('BrowserQRCodeReader initialized with delayBetweenScanAttempts: 150ms');
     }
 
@@ -231,75 +285,55 @@ const QRScan = () => {
       mountedRef.current = false;
       cleanupVideoAndScanner();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (scannedData && mountedRef.current) {
-      const validateQR = async () => {
+    const processQRCode = async () => {
+      if (scannedData && mountedRef.current && !processing) {
+        setProcessing(true);
         try {
-          console.log('Validating QR code:', scannedData);
-          // Parse QR code (serial=3 or /d/powerd-by-monta?model=E-Emulator&serial=3)
-          let chargePointId;
-          if (scannedData.includes('serial=')) {
-            const urlParams = new URLSearchParams(scannedData.includes('?') ? scannedData.split('?')[1] : scannedData);
-            chargePointId = urlParams.get('serial');
-          } else {
-            throw new Error('Invalid QR code format');
-          }
+          console.log('Processing QR code:', scannedData);
 
-          if (!chargePointId) {
-            throw new Error('No serial found in QR code');
-          }
+          const response = await api.post('/miniapp-start-charging', {
+            qr_data: scannedData,
+          });
 
-          console.log('Extracted chargePointId:', chargePointId);
-          const response = {
-            ...mockQRResponse,
-            body: { ...mockQRResponse.body, chargePointId }
-          };
-
-          if (response.statusCode === 200) {
-            const { siteId, gunId, chargePointId: qrChargePointId } = response.body;
-            console.log('QR validation successful:', { siteId, gunId, chargePointId: qrChargePointId });
-
-            if (siteIdFromQuery && gunIdFromQuery) {
-              if (siteIdFromQuery !== siteId || gunIdFromQuery !== gunId) {
-                console.warn('Query params mismatch:', {
-                  query: { siteId: siteIdFromQuery, gunId: gunIdFromQuery },
-                  qr: { siteId, gunId },
-                });
-                setError('Invalid station or connector. Please scan the correct QR.');
-                setScannedData(null);
-                setIsScanning(false);
-                startScanner();
-                return;
-              }
-            }
-
+          if (response.data.success) {
+            console.log('Charging started successfully:', response.data);
             setTimeout(() => {
               if (mountedRef.current) {
-                console.log('Navigating to charging-detail:', { siteId, gunId, chargePointId });
-                navigate(`/charging-detail/${siteId}?gunId=${gunId}&chargePointId=${chargePointId}`);
+                navigate(`/charging-session/${response.data.session.session_id}`);
               }
-            }, 2000);
+            }, 1500);
           } else {
-            console.error('QR validation failed:', response);
-            setError('Invalid QR code. Please try again.');
-            setScannedData(null);
-            setIsScanning(false);
-            startScanner();
+            throw new Error(response.data.error || 'Failed to start charging');
           }
         } catch (err) {
-          console.error('QR validation error:', err);
-          setError('Failed to validate QR code: ' + (err.message || 'undefined'));
+          console.error('QR processing error:', err);
+          let errorMessage = 'Failed to start charging session. ';
+
+          if (
+            err.response?.data?.error ===
+            'Insufficient wallet balance. Please top up your wallet.'
+          ) {
+            errorMessage += 'Insufficient wallet balance. Please top up your wallet.';
+          } else if (err.response?.data?.error) {
+            errorMessage += err.response.data.error;
+          } else {
+            errorMessage += err.message || 'Unknown error occurred.';
+          }
+
+          setError(errorMessage);
           setScannedData(null);
-          setIsScanning(false);
+          setProcessing(false);
           startScanner();
         }
-      };
+      }
+    };
 
-      validateQR();
-    }
-  }, [scannedData, navigate, siteIdFromQuery, gunIdFromQuery]);
+    processQRCode();
+  }, [scannedData, navigate, processing]);
 
   return (
     <motion.div
@@ -334,6 +368,7 @@ const QRScan = () => {
                 setIsScanning(false);
                 setCameraReady(false);
                 setScannedData(null);
+                setProcessing(false);
                 startScanner();
               }}
               className="mt-4 px-8 py-3 bg-gradient-to-br from-lime-300 to-lime-400 text-white rounded-full text-lg font-bold shadow-md hover:from-lime-400 hover:to-lime-500 transition-transform duration-200 active:scale-95 flex items-center"
@@ -350,26 +385,39 @@ const QRScan = () => {
           >
             <FaCheckCircle className="text-5xl mb-4 text-emerald-500" />
             <p className="text-xl font-semibold mb-2">QR Code Scanned!</p>
-            <p className="text-md text-gray-600 break-all px-4">Validating QR code...</p>
-            <p className="text-sm text-gray-500 mt-2">Please wait...</p>
+            <p className="text-md text-gray-600 break-all px-4">
+              Starting charging session...
+            </p>
+            <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mt-4"></div>
           </motion.div>
         ) : (
           <>
-            <div className="relative w-full aspect-square max-w-sm overflow-hidden rounded-2xl border-4 border-emerald-400 bg-gray-900 flex items-center justify-center">
+            <div className="relative w-full aspect-square max-w-sm overflow-hidden rounded-2xl border-4 border-emerald-400 flex items-center justify-center bg-black">
               <video
                 ref={videoRef}
-                className="absolute inset-0 w-full h-full object-cover transform scale-105"
+                className="absolute inset-0 w-full h-full object-contain"
                 autoPlay
                 playsInline
                 muted
               />
+
               {!cameraReady && (
-                <div className="absolute inset-0 bg-gray-800 bg-opacity-80 flex flex-col items-center justify-center text-white text-center p-4">
+                <div className="absolute inset-0 bg-gray-900 bg-opacity-80 flex flex-col items-center justify-center text-white text-center p-4">
                   <FaCamera className="text-5xl mb-3 animate-pulse" />
-                  <p className="text-lg font-semibold">Initializing camera...</p>
-                  <p className="text-sm text-gray-400">Please ensure camera permissions are granted.</p>
+                  <p className="text-lg font-semibold mb-1">
+                    Initializing camera...
+                  </p>
+                  <p className="text-sm text-gray-300">
+                    Please ensure camera permissions are granted.
+                  </p>
+                  {needsManualStart && (
+                    <p className="mt-2 text-xs text-amber-300">
+                      Your browser blocked autoplay. Tap &quot;Enable Camera&quot; below.
+                    </p>
+                  )}
                 </div>
               )}
+
               {cameraReady && (
                 <motion.div
                   className="absolute inset-0 flex items-center justify-center pointer-events-none"
@@ -383,14 +431,35 @@ const QRScan = () => {
                     animate={{ y: ['0%', '100%', '0%'] }}
                     transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
                   />
-                  <div className="absolute inset-0 border-[20px] border-gray-900 border-opacity-60 rounded-2xl" />
                 </motion.div>
               )}
             </div>
 
+            {needsManualStart && (
+              <button
+                onClick={handleManualStart}
+                className="mt-4 px-6 py-2 bg-emerald-600 text-white rounded-full text-sm font-semibold shadow-md hover:bg-emerald-700 transition-transform duration-200 active:scale-95"
+              >
+                Enable Camera
+              </button>
+            )}
+
             <p className="mt-8 text-center text-lg text-gray-700 max-w-xs leading-relaxed">
-              <span className="font-semibold text-emerald-600">Align</span> the QR code fully within the frame to begin your charge.
+              <span className="font-semibold text-emerald-600">Align</span> the QR
+              code fully within the frame to begin your charge.
             </p>
+
+            <div className="mt-6 bg-blue-50 rounded-xl p-4 max-w-sm">
+              <div className="flex items-center space-x-3">
+                <FaBolt className="text-blue-500 text-xl" />
+                <div>
+                  <p className="text-sm font-semibold text-blue-800">Quick Tip</p>
+                  <p className="text-xs text-blue-600">
+                    Scan the QR code on the charging station to start charging
+                  </p>
+                </div>
+              </div>
+            </div>
 
             <motion.button
               onClick={() => {

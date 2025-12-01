@@ -2,25 +2,25 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FaEye, FaEyeSlash, FaSpinner } from 'react-icons/fa';
-import { signup, signin } from '../services/api';
+import { miniappSignUp, miniappSignIn } from '../services/api'; // Updated imports
 
 const Auth = ({ setIsAuthenticated }) => {
   const { mode } = useParams();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    phoneNumber: '',
-    firstName: '',
-    middleName: '',
-    lastName: '',
+    email: '', // Changed from phoneNumber
+    full_name: '', // Changed from firstName/middleName/lastName
+    phone_number: '', // Added phone_number
     password: '',
     confirmPassword: '',
+    organization_id: 'default-organization-id' // Added organization_id
   });
   const [errors, setErrors] = useState({});
   const [globalError, setGlobalError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const phoneInputRef = useRef(null);
+  const emailInputRef = useRef(null); // Changed from phoneInputRef
   const passwordInputRef = useRef(null);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ const Auth = ({ setIsAuthenticated }) => {
       screenHeight: window.screen.height,
       online: navigator.onLine,
     });
-    if (phoneInputRef.current) phoneInputRef.current.focus();
+    if (emailInputRef.current) emailInputRef.current.focus();
   }, []);
 
   const handleInputChange = (e) => {
@@ -49,12 +49,15 @@ const Auth = ({ setIsAuthenticated }) => {
 
   const validateForm = () => {
     const newErrors = {};
-    if (!formData.phoneNumber) {
-      newErrors.phoneNumber = 'Phone number is required';
-    } else if (!/^\d{10}$/.test(formData.phoneNumber)) {
-      newErrors.phoneNumber = 'Phone number must be 10 digits';
+    
+    // Email validation
+    if (!formData.email) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
     }
 
+    // Password validation
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 8) {
@@ -62,8 +65,17 @@ const Auth = ({ setIsAuthenticated }) => {
     }
 
     if (mode === 'signup') {
-      if (!formData.firstName) newErrors.firstName = 'First name is required';
-      if (!formData.lastName) newErrors.lastName = 'Last name is required';
+      // Full name validation
+      if (!formData.full_name) newErrors.full_name = 'Full name is required';
+      
+      // Phone number validation
+      if (!formData.phone_number) {
+        newErrors.phone_number = 'Phone number is required';
+      } else if (!/^\+?[\d\s-()]+$/.test(formData.phone_number)) {
+        newErrors.phone_number = 'Please enter a valid phone number';
+      }
+
+      // Confirm password validation
       if (formData.password !== formData.confirmPassword) {
         newErrors.confirmPassword = 'Passwords do not match';
       }
@@ -85,7 +97,7 @@ const Auth = ({ setIsAuthenticated }) => {
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setIsLoading(false);
-      if (validationErrors.phoneNumber) phoneInputRef.current.focus();
+      if (validationErrors.email) emailInputRef.current.focus();
       else if (validationErrors.password) passwordInputRef.current.focus();
       console.log('Validation failed:', validationErrors);
       return;
@@ -94,55 +106,65 @@ const Auth = ({ setIsAuthenticated }) => {
     try {
       if (mode === 'signup') {
         console.log('Sending signup request:', {
-          phoneNumber: formData.phoneNumber,
-          firstName: formData.firstName,
-          middleName: formData.middleName,
-          lastName: formData.lastName,
+          email: formData.email,
           password: formData.password,
+          full_name: formData.full_name,
+          phone_number: formData.phone_number,
+          organization_id: formData.organization_id
         });
-        const { data } = await signup({
-          phoneNumber: formData.phoneNumber,
-          firstName: formData.firstName,
-          middleName: formData.middleName,
-          lastName: formData.lastName,
+        
+        const { data } = await miniappSignUp({
+          email: formData.email,
           password: formData.password,
+          full_name: formData.full_name,
+          phone_number: formData.phone_number,
+          organization_id: formData.organization_id
         });
+        
         console.log('Signup response:', data);
-        if (data.statusCode === 201) {
-          navigate('/auth/signin');
-        } else if (data.statusCode === 409) {
-          setErrors({ phoneNumber: 'Phone number already exists' });
-          phoneInputRef.current.focus();
+        if (data.success) {
+          // Store session data
+          localStorage.setItem('token', data.session.access_token);
+          localStorage.setItem('refreshToken', data.session.refresh_token);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          localStorage.setItem('wallet', JSON.stringify(data.wallet));
+          
+          console.log('User registered and logged in successfully');
+          setIsAuthenticated(true);
+          navigate('/');
         } else {
           setGlobalError(`Signup failed: ${data.message || 'Please try again.'}`);
         }
       } else if (mode === 'signin') {
         console.log('Sending signin request:', {
-          phoneNumber: formData.phoneNumber,
+          email: formData.email,
           password: formData.password,
         });
-        const { data } = await signin({
-          phoneNumber: formData.phoneNumber,
+        
+        const { data } = await miniappSignIn({
+          email: formData.email,
           password: formData.password,
         });
+        
         console.log('Signin response:', data);
-        if (data.statusCode === 200) {
+        if (data.success) {
           try {
-            localStorage.setItem('token', data.body.token);
-            localStorage.setItem('refreshToken', data.body.refreshToken);
-            localStorage.setItem('user', JSON.stringify(data.body.user));
+            // Store session data according to new API format
+            localStorage.setItem('token', data.session.access_token);
+            localStorage.setItem('refreshToken', data.session.refresh_token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+            localStorage.setItem('wallet', JSON.stringify(data.wallet));
+            
             console.log('Tokens stored successfully');
             setIsAuthenticated(true);
-            navigate('/profile');
+            navigate('/');
           } catch (storageError) {
             console.error('LocalStorage error:', storageError);
             setGlobalError('Failed to store authentication data. Are you in private browsing mode?');
           }
-        } else if (data.statusCode === 401) {
-          setErrors({ phoneNumber: 'Invalid phone number or password' });
-          phoneInputRef.current.focus();
         } else {
-          setGlobalError(`Signin failed: ${data.message || 'Please try again.'}`);
+          setErrors({ email: 'Invalid email or password' });
+          emailInputRef.current.focus();
         }
       }
     } catch (error) {
@@ -159,6 +181,8 @@ const Auth = ({ setIsAuthenticated }) => {
         errorMessage = 'Request timed out. Please try again.';
       } else if (error.response?.status === 0) {
         errorMessage = 'Server unreachable. Please try again later.';
+      } else if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
       } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       }
@@ -235,121 +259,114 @@ const Auth = ({ setIsAuthenticated }) => {
           </motion.button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Email Field */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <motion.input
-              type="tel"
-              name="phoneNumber"
-              value={formData.phoneNumber}
+              type="email"
+              name="email"
+              value={formData.email}
               onChange={handleInputChange}
               className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
-                errors.phoneNumber ? 'border-red-400' : 'border-gray-200'
+                errors.email ? 'border-red-400' : 'border-gray-200'
               }`}
-              placeholder="0941420279"
-              ref={phoneInputRef}
-              aria-invalid={!!errors.phoneNumber}
-              aria-describedby={errors.phoneNumber ? 'phoneNumber-error' : undefined}
-              autoComplete="tel"
+              placeholder="driver@example.com"
+              ref={emailInputRef}
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? 'email-error' : undefined}
+              autoComplete="email"
               whileFocus={{ scale: 1.02 }}
               whileHover={{ borderColor: '#14b8a6' }}
             />
             <AnimatePresence>
-              {errors.phoneNumber && (
+              {errors.email && (
                 <motion.p
-                  id="phoneNumber-error"
+                  id="email-error"
                   className="text-red-500 text-xs mt-1"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.2 }}
                 >
-                  {errors.phoneNumber}
+                  {errors.email}
                 </motion.p>
               )}
             </AnimatePresence>
           </div>
+
           {mode === 'signup' && (
             <>
+              {/* Full Name Field */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
                 <motion.input
                   type="text"
-                  name="firstName"
-                  value={formData.firstName}
+                  name="full_name"
+                  value={formData.full_name}
                   onChange={handleInputChange}
                   className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
-                    errors.firstName ? 'border-red-400' : 'border-gray-200'
+                    errors.full_name ? 'border-red-400' : 'border-gray-200'
                   }`}
-                  placeholder="Michael"
-                  aria-invalid={!!errors.firstName}
-                  aria-describedby={errors.firstName ? 'firstName-error' : undefined}
-                  autoComplete="given-name"
+                  placeholder="John Doe"
+                  aria-invalid={!!errors.full_name}
+                  aria-describedby={errors.full_name ? 'full_name-error' : undefined}
+                  autoComplete="name"
                   whileFocus={{ scale: 1.02 }}
                   whileHover={{ borderColor: '#14b8a6' }}
                 />
                 <AnimatePresence>
-                  {errors.firstName && (
+                  {errors.full_name && (
                     <motion.p
-                      id="firstName-error"
+                      id="full_name-error"
                       className="text-red-500 text-xs mt-1"
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      {errors.firstName}
+                      {errors.full_name}
                     </motion.p>
                   )}
                 </AnimatePresence>
               </div>
+
+              {/* Phone Number Field */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Middle Name</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
                 <motion.input
-                  type="text"
-                  name="middleName"
-                  value={formData.middleName}
-                  onChange={handleInputChange}
-                  className="w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 border-gray-200"
-                  placeholder="Abebe"
-                  autoComplete="additional-name"
-                  whileFocus={{ scale: 1.02 }}
-                  whileHover={{ borderColor: '#14b8a6' }}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                <motion.input
-                  type="text"
-                  name="lastName"
-                  value={formData.lastName}
+                  type="tel"
+                  name="phone_number"
+                  value={formData.phone_number}
                   onChange={handleInputChange}
                   className={`w-full p-3 border rounded-xl text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all duration-200 ${
-                    errors.lastName ? 'border-red-400' : 'border-gray-200'
+                    errors.phone_number ? 'border-red-400' : 'border-gray-200'
                   }`}
-                  placeholder="Tesfaye"
-                  aria-invalid={!!errors.lastName}
-                  aria-describedby={errors.lastName ? 'lastName-error' : undefined}
-                  autoComplete="family-name"
+                  placeholder="+251911234567"
+                  aria-invalid={!!errors.phone_number}
+                  aria-describedby={errors.phone_number ? 'phone_number-error' : undefined}
+                  autoComplete="tel"
                   whileFocus={{ scale: 1.02 }}
                   whileHover={{ borderColor: '#14b8a6' }}
                 />
                 <AnimatePresence>
-                  {errors.lastName && (
+                  {errors.phone_number && (
                     <motion.p
-                      id="lastName-error"
+                      id="phone_number-error"
                       className="text-red-500 text-xs mt-1"
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      {errors.lastName}
+                      {errors.phone_number}
                     </motion.p>
                   )}
                 </AnimatePresence>
               </div>
             </>
           )}
+
+          {/* Password Field */}
           <div className="relative">
             <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
             <div className="relative">
@@ -395,6 +412,7 @@ const Auth = ({ setIsAuthenticated }) => {
               )}
             </AnimatePresence>
           </div>
+
           {mode === 'signup' && (
             <div className="relative">
               <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
@@ -441,6 +459,7 @@ const Auth = ({ setIsAuthenticated }) => {
               </AnimatePresence>
             </div>
           )}
+
           <motion.button
             type="submit"
             disabled={isLoading}

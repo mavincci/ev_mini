@@ -10,10 +10,13 @@ import {
   FaShare,
   FaLeaf,
   FaBolt,
-  FaRecycle
+  FaRecycle,
+  FaEnvelope,
+  FaPhone
 } from 'react-icons/fa';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
 
 const menuItems = [
   { id: 'messages', icon: <FaComment />, title: 'Messages', onClick: (navigate) => navigate('/messages'), badge: '3' },
@@ -50,60 +53,114 @@ const cardVariants = {
 const Profile = ({ setIsAuthenticated }) => {
   const [user, setUser] = useState({
     id: '',
-    phoneNumber: '',
-    firstName: '',
-    lastName: '',
-    role: '',
-    createdAt: '',
-    avatar: null,
-    balance: '0.00 ETB',
+    email: '',
+    full_name: '',
+    phone_number: '',
+    avatar_url: null,
+    created_at: '',
+    organization: {},
+    wallet: { balance: 0, currency: 'ETB' }
   });
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    const token = localStorage.getItem('token');
+    const fetchUserProfile = async () => {
+      const token = localStorage.getItem('token');
 
-    if (!token || !storedUser) {
-      setIsAuthenticated(false);
-      navigate('/auth/signin');
-      return;
-    }
+      if (!token) {
+        setIsAuthenticated(false);
+        navigate('/auth/signin');
+        return;
+      }
 
-    try {
-      const userData = JSON.parse(storedUser);
-      setUser(prevUser => ({
-        ...prevUser,
-        ...userData,
-      }));
-      setError('');
-    } catch (error) {
-      console.error('Error parsing user data:', error);
-      setError('Failed to load user data. Please try logging in again.');
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      setIsAuthenticated(false);
-      navigate('/auth/signin');
-    }
+      try {
+        setLoading(true);
+        const response = await api.get('/miniapp-get-profile');
+        
+        if (response.data.success) {
+          const userData = response.data;
+          setUser({
+            id: userData.user?.id || '',
+            email: userData.user?.email || '',
+            full_name: userData.profile?.full_name || '',
+            phone_number: userData.profile?.phone_number || '',
+            avatar_url: userData.profile?.avatar_url || null,
+            created_at: userData.profile?.created_at || userData.user?.created_at || '',
+            organization: userData.organization || {},
+            wallet: userData.wallet || { balance: 0, currency: 'ETB' }
+          });
+          setError('');
+        } else {
+          throw new Error('Failed to fetch user profile');
+        }
+      } catch (error) {
+        console.error('Error fetching user profile:', error);
+        setError('Failed to load user profile. Please try logging in again.');
+        
+        // If unauthorized, redirect to login
+        if (error.response?.status === 401) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          localStorage.removeItem('wallet');
+          setIsAuthenticated(false);
+          navigate('/auth/signin');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserProfile();
   }, [navigate, setIsAuthenticated]);
 
-  const handleAvatarChange = (e) => {
+  const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setUser({ ...user, avatar: reader.result });
-      };
-      reader.readAsDataURL(file);
+      try {
+        // Create preview
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setUser(prev => ({ ...prev, avatar_url: reader.result }));
+        };
+        reader.readAsDataURL(file);
+
+        // In a real implementation, you would upload the file to your server
+        // and then update the profile with the new avatar URL
+        // await api.post('/miniapp-update-driver-profile', { avatar_url: uploadedUrl });
+      } catch (error) {
+        console.error('Error updating avatar:', error);
+        setError('Failed to update avatar. Please try again.');
+      }
     }
   };
 
   const handleSignOut = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
+    localStorage.removeItem('wallet');
     setIsAuthenticated(false);
     navigate('/auth/signin');
+  };
+
+  const formatBalance = () => {
+    return `${user.wallet.balance?.toFixed(2) || '0.00'} ${user.wallet.currency || 'ETB'}`;
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    } catch (error) {
+      return dateString;
+    }
   };
 
   const HeaderBar = () => (
@@ -120,8 +177,8 @@ const Profile = ({ setIsAuthenticated }) => {
         </h1>
       </div>
       <div className="text-right text-xs sm:text-sm text-white">
-        <p className="font-semibold">Welcome, {user.firstName || 'Customer'}</p>
-        {user.phoneNumber && <p className="opacity-80">{user.phoneNumber}</p>}
+        <p className="font-semibold">Welcome, {user.full_name || 'Customer'}</p>
+        {user.organization?.name && <p className="opacity-80">{user.organization.name}</p>}
       </div>
     </header>
   );
@@ -129,7 +186,7 @@ const Profile = ({ setIsAuthenticated }) => {
   const HeaderCard = () => (
     <motion.div
       className="relative flex flex-col items-center p-4 sm:p-6 lg:p-8 rounded-3xl shadow-md border"
-      style={{ borderColor: '#F4F4F4', backgroundColor: '#FFFFFF' }} // white body, light gray border
+      style={{ borderColor: '#F4F4F4', backgroundColor: '#FFFFFF' }}
       variants={cardVariants}
     >
       {/* Member Badge */}
@@ -141,9 +198,9 @@ const Profile = ({ setIsAuthenticated }) => {
       </div>
 
       <label htmlFor="avatar-upload" className="cursor-pointer relative group flex-shrink-0">
-        {user.avatar ? (
+        {user.avatar_url ? (
           <img
-            src={user.avatar}
+            src={user.avatar_url}
             alt="User Avatar"
             className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full object-cover border-4 transition-all duration-300 transform group-hover:scale-105 shadow-md"
             style={{ borderColor: '#8DC63F' }}
@@ -170,16 +227,37 @@ const Profile = ({ setIsAuthenticated }) => {
 
       <div className="mt-4 sm:mt-6 text-center">
         <h2 className="text-xl sm:text-2xl font-bold" style={{ color: '#231F20' }}>
-          {`${user.firstName} ${user.lastName}`.trim() || 'Customer'}
+          {user.full_name || 'Customer'}
         </h2>
         <p className="text-xs sm:text-sm mt-1 font-medium" style={{ color: '#0072BC' }}>
-          {user.role || 'Mobile Customer'}
+          {user.organization?.name || 'EV Charging Customer'}
         </p>
+        
+        {/* Contact Information */}
+        <div className="mt-3 space-y-1">
+          {user.email && (
+            <div className="flex items-center justify-center gap-2">
+              <FaEnvelope className="text-xs" style={{ color: '#8DC63F' }} />
+              <span className="text-xs" style={{ color: '#555555' }}>
+                {user.email}
+              </span>
+            </div>
+          )}
+          {user.phone_number && (
+            <div className="flex items-center justify-center gap-2">
+              <FaPhone className="text-xs" style={{ color: '#8DC63F' }} />
+              <span className="text-xs" style={{ color: '#555555' }}>
+                {user.phone_number}
+              </span>
+            </div>
+          )}
+        </div>
+
         <div className="flex items-center justify-center gap-2 mt-2">
           <FaLeaf className="text-xs" style={{ color: '#8DC63F' }} />
-          {user.createdAt && (
+          {user.created_at && (
             <span className="text-xs" style={{ color: '#555555' }}>
-              Joined {new Date(user.createdAt).toLocaleDateString()}
+              Joined {formatDate(user.created_at)}
             </span>
           )}
         </div>
@@ -191,7 +269,7 @@ const Profile = ({ setIsAuthenticated }) => {
     <motion.div
       className="relative p-4 sm:p-6 rounded-2xl overflow-hidden shadow-md flex items-center justify-between"
       variants={cardVariants}
-      style={{ backgroundColor: '#0072BC' }} // Dark Blue background
+      style={{ backgroundColor: '#0072BC' }}
       whileHover={{ scale: 1.01 }}
       whileTap={{ scale: 0.98 }}
     >
@@ -208,9 +286,7 @@ const Profile = ({ setIsAuthenticated }) => {
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.96 }}
         className="px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-white text-xs sm:text-sm font-semibold transition-all duration-200 border border-white/60 bg-white/10"
-        onClick={() => {
-          navigate('/recharge');
-        }}
+        onClick={() => navigate('/recharge')}
       >
         Add Funds
       </motion.button>
@@ -311,10 +387,25 @@ const Profile = ({ setIsAuthenticated }) => {
     </motion.button>
   );
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#FFFFFF' }}>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="text-center"
+        >
+          <div className="w-16 h-16 border-4 border-lime-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading profile...</p>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
     <motion.div
       className="min-h-screen font-sans relative pb-20 sm:pb-8"
-      style={{ backgroundColor: '#FFFFFF' }} // Body white
+      style={{ backgroundColor: '#FFFFFF' }}
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -340,7 +431,7 @@ const Profile = ({ setIsAuthenticated }) => {
         {/* --- Mobile & Tablet View (Default up to lg) --- */}
         <div className="block lg:hidden space-y-4 sm:space-y-6 max-w-2xl mx-auto">
           <HeaderCard />
-          <BalanceStatCard balance={user.balance} />
+          <BalanceStatCard balance={formatBalance()} />
 
           {/* Stats Grid */}
           <motion.div className="grid grid-cols-3 gap-2 sm:gap-3" variants={containerVariants}>
@@ -366,7 +457,7 @@ const Profile = ({ setIsAuthenticated }) => {
         <div className="hidden lg:grid grid-cols-3 gap-6 lg:gap-8 max-w-screen-xl mx-auto">
           <div className="col-span-1 flex flex-col space-y-6 lg:space-y-8">
             <HeaderCard />
-            <BalanceStatCard balance={user.balance} />
+            <BalanceStatCard balance={formatBalance()} />
             <motion.div className="grid grid-cols-1 gap-3 lg:gap-4" variants={containerVariants}>
               {stats.map(stat => (
                 <StatCard key={stat.id} stat={stat} />

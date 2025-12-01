@@ -1,67 +1,56 @@
+// src/services/api.js
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_BASE_API_URL || 'https://196.189.126.55:9300/api',
+  baseURL: import.meta.env.VITE_BASE_API_URL || 'https://cdsmcdytyvcxxhiekjet.supabase.co/functions/v1',
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
+// Request interceptor - adds token if available
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('Token attached to request:', token); // Debug log
-    } else {
-      console.log('No token found in localStorage');
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
+// Response interceptor - handle 401s (optional: add refresh logic later)
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    console.error('API error details:', {
-      url: error.config?.url,
-      method: error.config?.method,
-      status: error.response?.status,
-      statusText: error.response?.statusText,
-      data: error.response?.data,
-      message: error.message,
-      code: error.code,
-    });
-    const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (refreshToken) {
-        try {
-          console.log('Attempting token refresh with:', refreshToken);
-          const { data } = await api.post('/auth/refresh', { refreshToken });
-          if (data.statusCode === 200) {
-            localStorage.setItem('token', data.body.token);
-            localStorage.setItem('refreshToken', data.body.refreshToken);
-            console.log('Token refreshed successfully:', data.body.token);
-            originalRequest.headers.Authorization = `Bearer ${data.body.token}`;
-            return api(originalRequest);
-          }
-        } catch (refreshError) {
-          console.error('Token refresh failed:', refreshError);
-          // localStorage.removeItem('token');
-          // localStorage.removeItem('refreshToken');
-          // localStorage.removeItem('user');
-        }
-      }
-    }
+  (error) => {
+    console.error('API Error:', error.response?.data || error.message);
     return Promise.reject(error);
   }
 );
 
-export const signup = (data) => api.post('/auth/signup', data);
-export const signin = (data) => api.post('/auth/signin', data);
-export const refreshToken = (refreshToken) => api.post('/auth/refresh', { refreshToken });
+// Correct named exports for Mini App
+export const miniappSignUp = (data) => api.post('/miniapp-sign-up', data);
+export const miniappSignIn = (data) => api.post('/miniapp-sign-in', data);
+
+// Charging History endpoint
+export const miniappGetChargingHistory = (params) => api.get('/miniapp-get-charging-history', { params });
+
+// Optional: keep these for future use
+// Add these to your existing api.js exports:
+export const miniappCreateSupportTicket = (data) => api.post('/miniapp-create-support-ticket', data);
+export const miniappGetSupportTickets = (params) => api.get('/miniapp-get-support-tickets', { params });
+export const miniappMarkMessageRead = (data) => api.post('/miniapp-mark-message-read', data);
+export const miniappGetFeedback = () => api.get('/miniapp-get-feedback');
+export const miniappSubmitFeedback = (data) => api.post('/miniapp-submit-feedback', data);
+export const miniappUpdateDriverProfile = (data) => api.post('/miniapp-update-driver-profile', data);
+export const miniappGetNotificationPreferences = () => api.get('/miniapp-get-notification-preferences');
+export const miniappUpdateNotificationPreferences = (data) => api.post('/miniapp-update-notification-preferences', data);
+export const miniappGetMessages = (params) => api.get('/miniapp-get-messages', { params });
+export const miniappGetProfile = () => api.get('/miniapp-get-profile');
+export const miniappGetWalletBalance = () => api.get('/miniapp-get-wallet-balance');
+export const miniappGetStations = (params) => api.get('/miniapp-get-stations', { params });
+export const miniappStartCharging = (data) => api.post('/miniapp-start-charging', data);
+export const miniappStopCharging = (data) => api.post('/miniapp-stop-charging', data);
 
 export default api;

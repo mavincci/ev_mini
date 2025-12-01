@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   FaChargingStation,
   FaClock,
@@ -11,65 +11,11 @@ import {
   FaLeaf,
   FaBolt,
   FaRecycle,
-  FaCar
+  FaCar,
+  FaSpinner
 } from 'react-icons/fa';
 import { jsPDF } from 'jspdf';
-
-// Mock charging records
-const records = [
-  {
-    id: 'ORD001',
-    station: 'Adonai Mall, Bole',
-    startTime: '2025-07-24 08:00 AM',
-    duration: '2h 30m',
-    cost: '50.00 ETB',
-    status: 'Completed',
-    powerConsumed: '15 kWh',
-    paymentMethod: 'Mobile Payment',
-    vehicleType: 'Tesla Model 3',
-    co2Saved: '8.5 kg',
-    efficiency: '94%'
-  },
-  {
-    id: 'ORD002',
-    station: 'Edna Mall Parking, Bole',
-    startTime: '2025-07-23 02:00 PM',
-    duration: '1h 45m',
-    cost: '35.50 ETB',
-    status: 'Completed',
-    powerConsumed: '12 kWh',
-    paymentMethod: 'Credit Card',
-    vehicleType: 'Nissan Leaf',
-    co2Saved: '6.8 kg',
-    efficiency: '92%'
-  },
-  {
-    id: 'ORD003',
-    station: 'Meskel Square Underground',
-    startTime: '2025-07-22 10:30 AM',
-    duration: '3h 10m',
-    cost: '70.25 ETB',
-    status: 'Completed',
-    powerConsumed: '20 kWh',
-    paymentMethod: 'Mobile Payment',
-    vehicleType: 'Hyundai Ioniq',
-    co2Saved: '11.3 kg',
-    efficiency: '96%'
-  },
-  {
-    id: 'ORD004',
-    station: 'CMC Commercial Center',
-    startTime: '2025-07-21 09:15 AM',
-    duration: '0h 50m',
-    cost: '20.00 ETB',
-    status: 'Completed',
-    powerConsumed: '8 kWh',
-    paymentMethod: 'Cash',
-    vehicleType: 'BMW i3',
-    co2Saved: '4.5 kg',
-    efficiency: '89%'
-  }
-];
+import { miniappGetChargingHistory } from '../services/api'; // Import the API function
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -103,6 +49,96 @@ const modalVariants = {
 const Record = () => {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [totalStats, setTotalStats] = useState({
+    sessions: 0,
+    totalCost: 0,
+    totalCO2: 0,
+    totalPower: 0
+  });
+
+  // Fetch charging history on component mount
+  useEffect(() => {
+    fetchChargingHistory();
+  }, []);
+
+  const fetchChargingHistory = async () => {
+    try {
+      setLoading(true);
+      const response = await miniappGetChargingHistory({
+        limit: 50,
+        offset: 0
+      });
+      
+      if (response.data.success) {
+        // Transform API data to match component format
+        const transformedRecords = response.data.sessions.map(session => ({
+          id: session.id,
+          session_id: session.session_id, // Add session_id from API
+          station: session.station,
+          station_id: session.station_id,
+          startTime: formatDateTime(session.start_time),
+          start_time_iso: session.start_time,
+          end_time: session.end_time,
+          duration: formatDuration(session.duration),
+          duration_minutes: session.duration,
+          cost: `${session.cost.toFixed(2)} ETB`,
+          cost_value: session.cost,
+          status: session.status,
+          powerConsumed: session.power_consumed,
+          energy_kwh: session.energy_kwh,
+          paymentMethod: session.payment_method,
+          vehicleType: 'Electric Vehicle', // Default since API doesn't provide vehicle type
+          co2Saved: session.co2_saved,
+          co2_saved_value: parseFloat(session.co2_saved) || 0,
+          efficiency: session.efficiency,
+          efficiency_value: parseFloat(session.efficiency) || 0
+        }));
+        
+        setRecords(transformedRecords);
+        
+        // Calculate total stats from API response
+        setTotalStats({
+          sessions: response.data.total_sessions || transformedRecords.length,
+          totalCost: response.data.total_cost || 
+            transformedRecords.reduce((sum, record) => sum + record.cost_value, 0).toFixed(2),
+          totalCO2: transformedRecords.reduce((sum, record) => sum + record.co2_saved_value, 0).toFixed(1),
+          totalPower: response.data.total_energy || 
+            transformedRecords.reduce((sum, record) => sum + record.energy_kwh, 0).toFixed(0)
+        });
+      }
+    } catch (err) {
+      console.error('Error fetching charging history:', err);
+      setError(err.response?.data?.error || 'Failed to load charging history');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDateTime = (isoString) => {
+    if (!isoString) return 'N/A';
+    const date = new Date(isoString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
+  };
+
+  const formatDuration = (minutes) => {
+    if (!minutes) return '0m';
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    if (hours > 0) {
+      return `${hours}h ${mins}m`;
+    }
+    return `${mins}m`;
+  };
 
   const handleDownload = (record) => {
     const doc = new jsPDF();
@@ -128,6 +164,9 @@ const Record = () => {
     doc.text(`Efficiency: ${record.efficiency}`, 20, 130);
     doc.text(`Payment Method: ${record.paymentMethod}`, 20, 140);
     doc.text(`Vehicle Type: ${record.vehicleType}`, 20, 150);
+    if (record.session_id) {
+      doc.text(`Session ID: ${record.session_id}`, 20, 160);
+    }
 
     // Footer
     doc.setFontSize(10);
@@ -137,23 +176,9 @@ const Record = () => {
     doc.save(`charging_record_${record.id}.pdf`);
   };
 
-  const totalStats = {
-    sessions: records.length,
-    totalCost: records
-      .reduce((sum, record) => sum + parseFloat(record.cost), 0)
-      .toFixed(2),
-    totalCO2: records
-      .reduce((sum, record) => sum + parseFloat(record.co2Saved), 0)
-      .toFixed(1),
-    totalPower: records
-      .reduce((sum, record) => sum + parseFloat(record.powerConsumed), 0)
-      .toFixed(0)
-  };
-
-  const filteredRecords =
-    filter === 'all'
-      ? records
-      : records.filter((record) => record.status === filter);
+  const filteredRecords = filter === 'all' 
+    ? records 
+    : records.filter((record) => record.status.toLowerCase() === filter.toLowerCase());
 
   const HeaderBar = () => (
     <header
@@ -174,6 +199,60 @@ const Record = () => {
       </div>
     </header>
   );
+
+  // Loading state
+  if (loading) {
+    return (
+      <motion.div
+        className="min-h-screen font-sans flex items-center justify-center"
+        style={{ backgroundColor: '#FFFFFF' }}
+        initial="hidden"
+        animate="visible"
+      >
+        <div className="text-center">
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+            style={{ backgroundColor: '#8DC63F' }}>
+            <FaSpinner className="text-white text-2xl animate-spin" />
+          </div>
+          <p className="text-lg font-medium" style={{ color: '#555555' }}>
+            Loading charging history...
+          </p>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <motion.div
+        className="min-h-screen font-sans flex items-center justify-center p-4"
+        style={{ backgroundColor: '#FFFFFF' }}
+        initial="hidden"
+        animate="visible"
+      >
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+            style={{ backgroundColor: '#F44336' }}>
+            <FaTimes className="text-white text-2xl" />
+          </div>
+          <p className="text-lg font-medium mb-2" style={{ color: '#555555' }}>
+            Error Loading Data
+          </p>
+          <p className="text-sm mb-4" style={{ color: '#777777' }}>
+            {error}
+          </p>
+          <button
+            onClick={fetchChargingHistory}
+            className="px-6 py-2 rounded-xl font-medium"
+            style={{ backgroundColor: '#8DC63F', color: '#FFFFFF' }}
+          >
+            Retry
+          </button>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
@@ -320,9 +399,19 @@ const Record = () => {
               All Sessions
             </button>
             <button
-              onClick={() => setFilter('Completed')}
+              onClick={() => setFilter('completed')}
               className="px-4 py-2 rounded-xl font-medium text-sm sm:text-base transition-all duration-300"
-             
+              style={
+                filter === 'completed'
+                  ? {
+                      backgroundColor: '#8DC63F',
+                      color: '#FFFFFF',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.12)'
+                    }
+                  : {
+                      color: '#555555'
+                    }
+              }
             >
               Completed
             </button>
@@ -358,7 +447,9 @@ const Record = () => {
                     <span
                       className="text-xs font-bold px-3 py-1 rounded-full shadow-sm"
                       style={{
-                        backgroundColor: '#8DC63F',
+                        backgroundColor: record.status.toLowerCase() === 'completed' ? '#8DC63F' : 
+                                       record.status.toLowerCase() === 'active' ? '#0072BC' : 
+                                       record.status.toLowerCase() === 'cancelled' ? '#F44336' : '#FF9800',
                         color: '#FFFFFF'
                       }}
                     >
@@ -595,7 +686,8 @@ const Record = () => {
                     { icon: FaBolt, label: 'Power Consumed', value: selectedRecord.powerConsumed },
                     { icon: FaLeaf, label: 'CO₂ Saved', value: selectedRecord.co2Saved },
                     { icon: FaRecycle, label: 'Efficiency', value: selectedRecord.efficiency },
-                    { icon: FaMoneyBillWave, label: 'Payment Method', value: selectedRecord.paymentMethod }
+                    { icon: FaMoneyBillWave, label: 'Payment Method', value: selectedRecord.paymentMethod },
+                    ...(selectedRecord.session_id ? [{ icon: FaIdCard, label: 'Session ID', value: selectedRecord.session_id }] : [])
                   ].map((item, index) => (
                     <div
                       key={index}
