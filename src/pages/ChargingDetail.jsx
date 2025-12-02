@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FaBolt, FaStop, FaChartBar, FaMoneyBillWave, FaClock, FaCarBattery } from 'react-icons/fa';
-import api from '../services/api';
+import { FaBolt, FaStop, FaChartBar, FaMoneyBillWave, FaClock, FaCarBattery, FaBatteryHalf, FaHourglassHalf } from 'react-icons/fa';
+import { miniappGetSessionStatus, miniappStopCharging } from '../services/api';
 
 const ChargingDetail = () => {
   const { sessionId } = useParams();
@@ -18,7 +18,7 @@ const ChargingDetail = () => {
   useEffect(() => {
     const fetchSessionStatus = async () => {
       try {
-        const response = await api.get(`/miniapp-get-session-status?session_id=${sessionId}`);
+        const response = await miniappGetSessionStatus({ session_id: sessionId });
         
         if (response.data.success) {
           setSession(response.data.session);
@@ -46,7 +46,7 @@ const ChargingDetail = () => {
 
     setStopping(true);
     try {
-      const response = await api.post('/miniapp-stop-charging', {
+      const response = await miniappStopCharging({
         session_id: sessionId
       });
 
@@ -165,6 +165,15 @@ const ChargingDetail = () => {
     return new Date(dateString).toLocaleTimeString();
   };
 
+  const getChargingSpeedLabel = (speed) => {
+    switch(speed) {
+      case 'fast': return 'Fast Charging';
+      case 'normal': return 'Normal Speed';
+      case 'slow': return 'Slow Charging';
+      default: return 'Charging';
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4">
       <motion.div
@@ -191,7 +200,7 @@ const ChargingDetail = () => {
 
         {/* Real-time Stats */}
         <div className="p-6">
-          <div className="grid grid-cols-2 gap-4 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
             <div className="bg-lime-50 rounded-xl p-4 text-center">
               <FaCarBattery className="text-2xl text-lime-600 mx-auto mb-2" />
               <p className="text-2xl font-bold text-gray-800">
@@ -216,10 +225,36 @@ const ChargingDetail = () => {
             <div className="bg-orange-50 rounded-xl p-4 text-center">
               <FaChartBar className="text-2xl text-orange-600 mx-auto mb-2" />
               <p className="text-2xl font-bold text-gray-800">
-                {session.station?.current_power_kw?.toFixed(1) || '0.0'} kW
+                {session.live_metrics?.current_power_kw?.toFixed(1) || session.station?.current_power_kw?.toFixed(1) || '0.0'} kW
               </p>
-              <p className="text-sm text-gray-600">Current Power</p>
+              <p className="text-sm text-gray-600">
+                {session.live_metrics?.charging_speed ? 
+                  `${session.live_metrics.power_percentage?.toFixed(0) || '0'}% • ${getChargingSpeedLabel(session.live_metrics.charging_speed)}` 
+                  : 'Current Power'
+                }
+              </p>
             </div>
+            
+            {/* Additional metrics from live_metrics */}
+            {session.live_metrics?.estimated_time_remaining_minutes && (
+              <div className="bg-teal-50 rounded-xl p-4 text-center">
+                <FaHourglassHalf className="text-2xl text-teal-600 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-gray-800">
+                  {formatDuration(session.live_metrics.estimated_time_remaining_minutes)}
+                </p>
+                <p className="text-sm text-gray-600">Time Remaining</p>
+              </div>
+            )}
+            
+            {session.live_metrics?.battery_percentage && (
+              <div className="bg-indigo-50 rounded-xl p-4 text-center">
+                <FaBatteryHalf className="text-2xl text-indigo-600 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-gray-800">
+                  {session.live_metrics.battery_percentage.toFixed(0)}%
+                </p>
+                <p className="text-sm text-gray-600">Battery Estimate</p>
+              </div>
+            )}
           </div>
 
           {/* Session Details */}
@@ -240,8 +275,26 @@ const ChargingDetail = () => {
                 <span className="text-gray-600">Station Power:</span>
                 <span className="font-medium">{session.station?.max_power_kw || '0'} kW</span>
               </div>
+              {session.live_metrics?.cost_breakdown && (
+                <>
+                  <div className="flex justify-between pt-2 border-t border-gray-200">
+                    <span className="text-gray-600">Electricity Cost:</span>
+                    <span className="font-medium">{session.live_metrics.cost_breakdown.electricity_cost?.toFixed(2)} ETB</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Service Cost:</span>
+                    <span className="font-medium">{session.live_metrics.cost_breakdown.service_cost?.toFixed(2)} ETB</span>
+                  </div>
+                  {session.live_metrics.cost_breakdown.parking_cost && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Parking Cost:</span>
+                      <span className="font-medium">{session.live_metrics.cost_breakdown.parking_cost?.toFixed(2)} ETB</span>
+                    </div>
+                  )}
+                </>
+              )}
               {session.final_cost && (
-                <div className="flex justify-between">
+                <div className="flex justify-between pt-2 border-t border-gray-200">
                   <span className="text-gray-600">Final Cost:</span>
                   <span className="font-medium text-lime-600">{session.final_cost.toFixed(2)} ETB</span>
                 </div>

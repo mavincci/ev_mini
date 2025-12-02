@@ -52,5 +52,7 @@ export const miniappGetWalletBalance = () => api.get('/miniapp-get-wallet-balanc
 export const miniappGetStations = (params) => api.get('/miniapp-get-stations', { params });
 export const miniappStartCharging = (data) => api.post('/miniapp-start-charging', data);
 export const miniappStopCharging = (data) => api.post('/miniapp-stop-charging', data);
+export const miniappGetSessionStatus = (params) => api.get('/miniapp-get-session-status', { params });
+
 
 export default api;
