@@ -625,117 +625,107 @@ const Record = () => {
         </AnimatePresence>
 
         {/* Detail Modal */}
-        <AnimatePresence>
-          {selectedRecord && (
-            <motion.div
-              className="fixed inset-0 flex items-center justify-center p-4 z-50"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{
-                backgroundColor: 'rgba(0, 0, 0, 0.35)',
-                backdropFilter: 'blur(4px)'
-              }}
-              onClick={() => setSelectedRecord(null)}
-            >
-              <motion.div
-                className="rounded-3xl p-8 max-w-md w-full relative shadow-2xl"
-                style={{ backgroundColor: '#FFFFFF', border: '1px solid #F4F4F4' }}
-                variants={modalVariants}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-                onClick={(e) => e.stopPropagation()}
+       <AnimatePresence>
+  {selectedRecord && (
+    <motion.div
+      className="fixed inset-0 flex items-center justify-center max-h-[95vh] z-[9999]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      style={{
+        backgroundColor: 'rgba(0, 0, 0, 0.35)',
+        backdropFilter: 'blur(4px)',
+      }}
+      onClick={() => setSelectedRecord(null)}
+    >
+      <motion.div
+        className="bg-white rounded-3xl shadow-2xl border border-[#F4F4F4] max-w-md w-full max-h-[90vh] flex flex-col"
+        variants={modalVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Fixed Header */}
+        <div className="p-8 pb-4 flex flex-col items-center text-center">
+          <button
+            className="absolute top-6 right-6 text-[#999999] hover:text-[#555555] transition-colors"
+            onClick={() => setSelectedRecord(null)}
+          >
+            <FaTimes className="text-xl" />
+          </button>
+
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+            style={{ backgroundColor: '#0072BC' }}
+          >
+            <FaChargingStation className="text-white text-2xl" />
+          </div>
+
+          <h2 className="text-2xl font-bold" style={{ color: '#231F20' }}>
+            Charging Details
+          </h2>
+          <p className="font-medium mt-1" style={{ color: '#8DC63F' }}>
+            {selectedRecord.station}
+          </p>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto px-8 pb-6">
+          <div className="space-y-4 text-sm">
+            {[
+              { icon: FaIdCard, label: 'Order ID', value: selectedRecord.id },
+              { icon: FaCar, label: 'Vehicle', value: selectedRecord.vehicleType },
+              { icon: FaClock, label: 'Start Time', value: selectedRecord.startTime },
+              { icon: FaClock, label: 'Duration', value: selectedRecord.duration },
+              { icon: FaMoneyBillWave, label: 'Cost', value: selectedRecord.cost },
+              { icon: FaBolt, label: 'Power Consumed', value: selectedRecord.powerConsumed },
+              { icon: FaLeaf, label: 'CO₂ Saved', value: selectedRecord.co2Saved },
+              { icon: FaRecycle, label: 'Efficiency', value: selectedRecord.efficiency },
+              { icon: FaMoneyBillWave, label: 'Payment Method', value: selectedRecord.paymentMethod },
+              ...(selectedRecord.session_id
+                ? [{ icon: FaIdCard, label: 'Session ID', value: selectedRecord.session_id }]
+                : []),
+            ].map((item, index, array) => (
+              <div
+                key={index}
+                className="flex items-center justify-between py-2"
+                style={{
+                  borderBottom:
+                    index === array.length - 1 ? 'none' : '1px solid #F4F4F4',
+                }}
               >
-                <button
-                  className="absolute top-6 right-6 transition-colors duration-300"
-                  style={{ color: '#999999' }}
-                  onClick={() => setSelectedRecord(null)}
-                >
-                  <FaTimes className="text-xl" />
-                </button>
+                <span className="flex items-center" style={{ color: '#555555' }}>
+                  <item.icon className="mr-3" style={{ color: '#8DC63F' }} />
+                  {item.label}:
+                </span>
+                <span className="font-semibold text-right" style={{ color: '#231F20' }}>
+                  {item.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
 
-                <div className="flex flex-col items-center text-center mb-6">
-                  <div
-                    className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-                    style={{ backgroundColor: '#0072BC' }}
-                  >
-                    <FaChargingStation className="text-white text-2xl" />
-                  </div>
-                  <h2
-                    className="text-2xl font-bold"
-                    style={{ color: '#231F20' }}
-                  >
-                    Charging Details
-                  </h2>
-                  <p
-                    className="font-medium mt-1"
-                    style={{ color: '#8DC63F' }}
-                  >
-                    {selectedRecord.station}
-                  </p>
-                </div>
-
-                <div className="space-y-4 text-sm">
-                  {[
-                    { icon: FaIdCard, label: 'Order ID', value: selectedRecord.id },
-                    { icon: FaCar, label: 'Vehicle', value: selectedRecord.vehicleType },
-                    { icon: FaClock, label: 'Start Time', value: selectedRecord.startTime },
-                    { icon: FaClock, label: 'Duration', value: selectedRecord.duration },
-                    { icon: FaMoneyBillWave, label: 'Cost', value: selectedRecord.cost },
-                    { icon: FaBolt, label: 'Power Consumed', value: selectedRecord.powerConsumed },
-                    { icon: FaLeaf, label: 'CO₂ Saved', value: selectedRecord.co2Saved },
-                    { icon: FaRecycle, label: 'Efficiency', value: selectedRecord.efficiency },
-                    { icon: FaMoneyBillWave, label: 'Payment Method', value: selectedRecord.paymentMethod },
-                    ...(selectedRecord.session_id ? [{ icon: FaIdCard, label: 'Session ID', value: selectedRecord.session_id }] : [])
-                  ].map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between py-2"
-                      style={{
-                        borderBottom:
-                          index === 8 ? 'none' : '1px solid #F4F4F4'
-                      }}
-                    >
-                      <span
-                        className="flex items-center"
-                        style={{ color: '#555555' }}
-                      >
-                        <item.icon
-                          className="mr-3"
-                          style={{ color: '#8DC63F' }}
-                        />
-                        {item.label}:
-                      </span>
-                      <span
-                        className="font-semibold text-right"
-                        style={{ color: '#231F20' }}
-                      >
-                        {item.value}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-8 flex justify-end">
-                  <motion.button
-                    className="inline-flex items-center px-6 py-3 rounded-xl font-semibold transition-all duration-300"
-                    style={{
-                      backgroundColor: '#0072BC',
-                      color: '#FFFFFF',
-                      boxShadow: '0 6px 16px rgba(0,0,0,0.18)'
-                    }}
-                    onClick={() => handleDownload(selectedRecord)}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <FaDownload className="mr-2" />
-                    Download PDF
-                  </motion.button>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Fixed Footer */}
+        <div className="px-8 pb-8 pt-4">
+          <motion.button
+            className="w-full inline-flex justify-center items-center px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300"
+            style={{
+              backgroundColor: '#0072BC',
+              boxShadow: '0 6px 16px rgba(0,0,0,0.18)',
+            }}
+            onClick={() => handleDownload(selectedRecord)}
+            whileTap={{ scale: 0.95 }}
+          >
+            <FaDownload className="mr-2" />
+            Download PDF
+          </motion.button>
+        </div>
+      </motion.div>
+    </motion.div>
+  )}
+</AnimatePresence>
       </div>
 
       {/* Brand line at bottom */}
