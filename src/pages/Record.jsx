@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fa';
 import { jsPDF } from 'jspdf';
 import { miniappGetChargingHistory } from '../services/api'; // Import the API function
+import { useNavigate } from 'react-router-dom';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -58,7 +59,7 @@ const Record = () => {
     totalCO2: 0,
     totalPower: 0
   });
-
+  const navigate = useNavigate();
   // Fetch charging history on component mount
   useEffect(() => {
     fetchChargingHistory();
@@ -76,7 +77,7 @@ const Record = () => {
         // Transform API data to match component format
         const transformedRecords = response.data.sessions.map(session => ({
           id: session.id,
-          session_id: session.session_id, // Add session_id from API
+          session_id: session.id,
           station: session.station,
           station_id: session.station_id,
           startTime: formatDateTime(session.start_time),
@@ -253,7 +254,11 @@ const Record = () => {
       </motion.div>
     );
   }
-
+    const goToSession = (record) => {
+    if (!record?.session_id) return;
+    // Assumes your route is something like <Route path="/charging/:sessionId" ... />
+    navigate(`/charging-detail/${record.session_id}`);
+  };
   return (
     <motion.div
       className="min-h-screen font-sans relative pb-20 sm:pb-10"
@@ -707,21 +712,44 @@ const Record = () => {
           </div>
         </div>
 
-        {/* Fixed Footer */}
+                {/* Fixed Footer */}
         <div className="px-8 pb-8 pt-4">
-          <motion.button
-            className="w-full inline-flex justify-center items-center px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300"
-            style={{
-              backgroundColor: '#0072BC',
-              boxShadow: '0 6px 16px rgba(0,0,0,0.18)',
-            }}
-            onClick={() => handleDownload(selectedRecord)}
-            whileTap={{ scale: 0.95 }}
-          >
-            <FaDownload className="mr-2" />
-            Download PDF
-          </motion.button>
+          <div className="flex flex-col sm:flex-row gap-3">
+            {/* NEW: Show "Go to Live Session" only for active sessions with a session_id */}
+            {selectedRecord?.session_id &&
+              selectedRecord?.status?.toLowerCase() === 'active' && (
+                <motion.button
+                  className="w-full inline-flex justify-center items-center px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300"
+                  style={{
+                    backgroundColor: '#8DC63F',
+                    boxShadow: '0 6px 16px rgba(0,0,0,0.18)'
+                  }}
+                  onClick={() => {
+                    setSelectedRecord(null);
+                    goToSession(selectedRecord);
+                  }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <FaBolt className="mr-2" />
+                  Go to Live Session
+                </motion.button>
+              )}
+
+            <motion.button
+              className="w-full inline-flex justify-center items-center px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300"
+              style={{
+                backgroundColor: '#0072BC',
+                boxShadow: '0 6px 16px rgba(0,0,0,0.18)'
+              }}
+              onClick={() => handleDownload(selectedRecord)}
+              whileTap={{ scale: 0.95 }}
+            >
+              <FaDownload className="mr-2" />
+              Download PDF
+            </motion.button>
+          </div>
         </div>
+
       </motion.div>
     </motion.div>
   )}
