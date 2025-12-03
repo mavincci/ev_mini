@@ -127,14 +127,14 @@ const App = () => {
               </ErrorBoundary>
             }
           />
-          <Route
-            path="/charging-detail/:id"
-            element={
-              <ErrorBoundary>
-                {isAuthenticated ? <ChargingDetail /> : <Navigate to="/auth/signin" />}
-              </ErrorBoundary>
-            }
-          />
+           <Route
+    path="/charging-detail/:sessionId"
+    element={
+      <ErrorBoundary>
+        {isAuthenticated ? <ChargingDetail /> : <Navigate to="/auth/signin" />}
+      </ErrorBoundary>
+    }
+  />
           <Route
             path="/charging-detail"
             element={
@@ -167,6 +167,7 @@ const App = () => {
               </ErrorBoundary>
             }
           />
+          
           <Route
             path="/recharge"
             element={

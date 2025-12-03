@@ -253,43 +253,68 @@ const Home = () => {
     });
 
    const createMapMarkers = (googleMap, stations) => {
-  // Clear old markers if any
-  if (mapRef.current._googleMapMarkers && Array.isArray(mapRef.current._googleMapMarkers)) {
-    mapRef.current._googleMapMarkers.forEach((m) => m.setMap(null));
+  // Clear old markers
+  if (mapRef.current._googleMapMarkers) {
+    mapRef.current._googleMapMarkers.forEach(m => m.setMap(null));
   }
 
-  const markers = stations.map((station) => {
+  const markers = [];
+
+  stations.forEach((station) => {
+    const hasAvailableGun = station.guns?.some(gun => gun.is_available);
+
+    // Create animated SVG marker
+    const svgMarkup = `
+      <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+        <!-- Pulsing outer glow ring -->
+        <circle cx="28" cy="28" r="22" fill="none" stroke="#8DC63F" stroke-width="4">
+          <animate attributeName="r" values="20;28;20" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.8;0.2;0.8" dur="3s" repeatCount="indefinite"/>
+        </circle>
+
+        <!-- Inner glowing circle -->
+        <circle cx="28" cy="28" r="18" fill="#8DC63F" opacity="0.9">
+          <animate attributeName="r" values="16;20;16" dur="2s" repeatCount="indefinite"/>
+        </circle>
+
+        <!-- Main station circle -->
+        <circle cx="28" cy="28" r="16" fill="${hasAvailableGun ? '#8DC63F' : '#FF6B6B'}" stroke="#FFFFFF" stroke-width="3"/>
+
+        <!-- Lightning bolt (blinks if available) -->
+        <text x="28" y="36" font-size="20" text-anchor="middle" fill="white" font-weight="bold">
+          ⚡
+          ${hasAvailableGun ? `
+            <animate attributeName="opacity" values="1;0.4;1" dur="2s" repeatCount="indefinite"/>
+          ` : ''}
+        </text>
+      </svg>
+    `;
+
     const marker = new window.google.maps.Marker({
       position: { lat: station.lat, lng: station.lng },
       map: googleMap,
       title: station.name,
       icon: {
-        path: window.google.maps.SymbolPath.CIRCLE,
-        fillColor: '#8DC63F', // Lime green color
-        fillOpacity: 1,
-        strokeColor: '#FFFFFF',
-        strokeWeight: 2,
-        scale: 12
+        url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svgMarkup)}`,
+        scaledSize: new window.google.maps.Size(56, 56),
+        anchor: new window.google.maps.Point(28, 28),
       },
-      label: {
-        text: '⚡', // Charging symbol
-        color: '#FFFFFF',
-        fontSize: '12px',
-        fontWeight: 'bold'
-      }
+      zIndex: hasAvailableGun ? 1000 : 500, // Available stations on top
     });
 
     marker.addListener('click', () => {
       setSelectedStation(station);
       setSelectedGun(null);
       setActiveTab('stationInfo');
-
-      // Optional: center on clicked marker with slight zoom
       googleMap.panTo(marker.getPosition());
-      googleMap.setZoom(16);
+      googleMap.setZoom(17);
+
+      // Add bounce animation on click
+      marker.setAnimation(window.google.maps.Animation.BOUNCE);
+      setTimeout(() => marker.setAnimation(null), 2100); // 3 bounces
     });
 
-    return marker;
+    markers.push(marker);
   });
 
   mapRef.current._googleMapMarkers = markers;
@@ -417,7 +442,7 @@ const Home = () => {
 
       if (response.data.success) {
         // Navigate to charging session page
-        window.location.hash = `/charging-session?sessionId=${response.data.session.session_id}`;
+        window.location.hash = `/charging-detail/${response.data.session.session_id}`;
       } else {
         alert('Failed to start charging: ' + (response.data.error || 'Unknown error'));
       }
