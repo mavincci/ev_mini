@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaWallet, FaPaperPlane, FaDownload, FaSpinner } from 'react-icons/fa';
+import { FaWallet, FaPaperPlane, FaDownload, FaSpinner, FaShieldAlt, FaClock, FaBolt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
 import api from '../services/api';
@@ -15,6 +15,15 @@ const Recharge = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Color palette from guidelines
+  const colors = {
+    lemonGreen: '#BDC63F',
+    darkBlue: '#0072BC',
+    lightGray: '#F4F4F4',
+    white: '#FFFFFF',
+    black: '#232F20'
+  };
 
   // Predefined recharge amounts
   const quickAmounts = [50, 100, 200, 500, 1000, 2000, 3000, 5000];
@@ -159,208 +168,403 @@ const Recharge = () => {
 
   return (
     <motion.div
-      className="bg-[#F4F4F4] px-4 py-8 sm:px-6 lg:px-8 flex flex-col min-h-screen"
+      className="bg-white px-4 py-8 sm:px-6 lg:px-8 flex flex-col min-h-screen"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
+      style={{ backgroundColor: colors.lightGray }}
     >
-      <h1 className="text-3xl sm:text-4xl font-bold text-[#0072BC] mb-8 text-center">
-        Wallet Top-up
-      </h1>
+      {/* Header Section */}
+      <div className="max-w-6xl mx-auto w-full">
+        <div className="mb-8 text-center">
+          <motion.h1
+            className="text-3xl sm:text-4xl font-bold mb-3"
+            style={{ color: colors.darkBlue }}
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            Wallet Top-up
+          </motion.h1>
+          <motion.p
+            className="text-gray-600 text-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            Securely add funds to your EV charging wallet
+          </motion.p>
+        </div>
 
-      <div className="max-w-4xl mx-auto w-full">
         {/* Error Message */}
         <AnimatePresence>
           {error && (
             <motion.div
-              className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              className="mb-6 p-4 rounded-xl text-sm shadow-sm border-l-4"
+              style={{ 
+                backgroundColor: '#FEF2F2',
+                borderLeftColor: '#DC2626',
+                color: '#DC2626'
+              }}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
             >
-              {error}
+              <div className="flex items-center">
+                <div className="flex-shrink-0 mr-3">
+                  <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <span>{error}</span>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <motion.div
-          className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200"
-          variants={itemVariants}
-        >
-          <div className="flex flex-col md:flex-row gap-6">
-            {/* Balance and Quick Amounts */}
-            <div className="w-full md:w-1/3 flex flex-col gap-4">
-              <motion.div
-                className="bg-[#F4F4F4] p-4 rounded-xl flex items-center border border-gray-300"
-                variants={itemVariants}
-              >
-                <FaWallet className="text-2xl text-[#0072BC] mr-3" />
-                <div>
-                  <p className="text-sm text-gray-600">Current Balance</p>
-                  <p className="text-xl font-semibold text-[#0072BC]">{formatBalance()}</p>
-                </div>
-              </motion.div>
-              
-              <div>
-                <h3 className="text-sm font-medium text-[#0072BC] mb-3">Quick Top-up Amounts</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  {quickAmounts.map((amount) => (
-                    <motion.button
-                      key={amount}
-                      onClick={() => handleQuickAmount(amount)}
-                      className={`p-3 rounded-lg border border-gray-300 text-gray-800 font-medium text-sm transition-all duration-300
-                        ${formData.amount === amount.toString() 
-                          ? 'bg-[#8DC63F] text-white border-[#8DC63F] ring-2 ring-[#8DC63F] ring-opacity-50' 
-                          : 'bg-white hover:bg-[#8DC63F] hover:text-white hover:border-[#8DC63F]'}`}
-                      variants={itemVariants}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Balance & Quick Amounts */}
+          <div className="lg:col-span-1 space-y-6">
+            {/* Balance Card */}
+            <motion.div
+              className="rounded-2xl shadow-lg overflow-hidden border"
+              style={{ backgroundColor: colors.white, borderColor: '#E5E7EB' }}
+              variants={itemVariants}
+            >
+              <div 
+                className="h-2 w-full"
+                style={{ backgroundColor: colors.darkBlue }}
+              />
+              <div className="p-6">
+                <div className="flex items-center mb-4">
+                  <div 
+                    className="w-12 h-12 rounded-full flex items-center justify-center mr-4"
+                    style={{ backgroundColor: `${colors.lemonGreen}20` }}
+                  >
+                    <FaWallet 
+                      className="text-xl"
+                      style={{ color: colors.lemonGreen }}
+                    />
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 font-medium">Current Balance</p>
+                    <p 
+                      className="text-2xl font-bold"
+                      style={{ color: colors.darkBlue }}
                     >
-                      {amount} ETB
-                    </motion.button>
-                  ))}
+                      {formatBalance()}
+                    </p>
+                  </div>
+                </div>
+                
+                <div className="pt-4 border-t border-gray-100">
+                  <h3 className="text-sm font-semibold mb-3" style={{ color: colors.darkBlue }}>
+                    Quick Top-up Amounts
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    {quickAmounts.map((amount) => (
+                      <motion.button
+                        key={amount}
+                        onClick={() => handleQuickAmount(amount)}
+                        className="p-3 rounded-lg border font-medium text-sm transition-all duration-300 relative overflow-hidden"
+                        style={{
+                          backgroundColor: formData.amount === amount.toString() 
+                            ? colors.lemonGreen 
+                            : colors.white,
+                          borderColor: formData.amount === amount.toString()
+                            ? colors.lemonGreen
+                            : '#D1D5DB',
+                          color: formData.amount === amount.toString()
+                            ? colors.white
+                            : colors.darkBlue
+                        }}
+                        variants={itemVariants}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        <span className="relative z-10">{amount} ETB</span>
+                        {formData.amount === amount.toString() && (
+                          <motion.div
+                            className="absolute inset-0"
+                            style={{ backgroundColor: colors.lemonGreen }}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.2 }}
+                          />
+                        )}
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Top-up Form or Confirmation */}
+            {/* Info Cards */}
+            <motion.div
+              className="space-y-4"
+              variants={itemVariants}
+            >
+              <div 
+                className="rounded-xl p-4 shadow-sm border flex items-center"
+                style={{ backgroundColor: colors.white, borderColor: '#E5E7EB' }}
+              >
+                <div 
+                  className="w-10 h-10 rounded-lg flex items-center justify-center mr-4"
+                  style={{ backgroundColor: `${colors.darkBlue}10` }}
+                >
+                  <FaShieldAlt style={{ color: colors.darkBlue }} />
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm" style={{ color: colors.darkBlue }}>
+                    Secure Payment
+                  </h4>
+                  <p className="text-xs text-gray-500">Protected by Telebirr</p>
+                </div>
+              </div>
+
+              <div 
+                className="rounded-xl p-4 shadow-sm border flex items-center"
+                style={{ backgroundColor: colors.white, borderColor: '#E5E7EB' }}
+              >
+                <div 
+                  className="w-10 h-10 rounded-lg flex items-center justify-center mr-4"
+                  style={{ backgroundColor: `${colors.lemonGreen}10` }}
+                >
+                  <FaClock style={{ color: colors.lemonGreen }} />
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm" style={{ color: colors.darkBlue }}>
+                    24/7 Service
+                  </h4>
+                  <p className="text-xs text-gray-500">Available anytime</p>
+                </div>
+              </div>
+
+              <div 
+                className="rounded-xl p-4 shadow-sm border flex items-center"
+                style={{ backgroundColor: colors.white, borderColor: '#E5E7EB' }}
+              >
+                <div 
+                  className="w-10 h-10 rounded-lg flex items-center justify-center mr-4"
+                  style={{ backgroundColor: `${colors.darkBlue}10` }}
+                >
+                  <FaBolt style={{ color: colors.darkBlue }} />
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm" style={{ color: colors.darkBlue }}>
+                    Instant Top-up
+                  </h4>
+                  <p className="text-xs text-gray-500">Funds added immediately</p>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Right Column - Form */}
+          <div className="lg:col-span-2">
             <AnimatePresence mode="wait">
               <motion.div
                 key={isSubmitted ? 'confirmation' : 'form'}
-                className="w-full md:w-2/3 flex flex-col"
+                className="h-full"
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.3, ease: 'easeOut' }}
               >
-                <div className="p-6 bg-[#F4F4F4] rounded-xl border border-gray-300">
-                  {isSubmitted ? (
-                    <motion.div
-                      className="text-center"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <div className="w-16 h-16 bg-[#8DC63F] rounded-full flex items-center justify-center mx-auto mb-4">
-                        <FaPaperPlane className="text-white text-xl" />
-                      </div>
-                      <h2 className="text-xl font-semibold text-[#0072BC] mb-2">
-                        Top-up Initiated!
-                      </h2>
-                      <p className="text-gray-600 text-sm mb-6">
-                        You are being redirected to Telebirr to complete your payment of{' '}
-                        <span className="font-semibold text-[#0072BC]">{formData.amount} ETB</span>.
-                      </p>
-                      <div className="flex gap-3 justify-center">
-                        <motion.button
-                          onClick={() => navigate('/profile')}
-                          className="px-4 py-2 rounded-lg border border-[#0072BC] text-[#0072BC] font-medium hover:bg-[#0072BC] hover:text-white transition-all duration-300"
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
+                <motion.div
+                  className="rounded-2xl shadow-lg overflow-hidden border h-full"
+                  style={{ backgroundColor: colors.white, borderColor: '#E5E7EB' }}
+                >
+                  <div 
+                    className="h-2 w-full"
+                    style={{ backgroundColor: colors.darkBlue }}
+                  />
+                  
+                  <div className="p-6 md:p-8">
+                    {isSubmitted ? (
+                      <motion.div
+                        className="text-center py-8"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        <div 
+                          className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
+                          style={{ backgroundColor: `${colors.lemonGreen}20` }}
                         >
-                          Back to Profile
-                        </motion.button>
-                        <motion.button
-                          onClick={() => handleDownloadReceipt({})}
-                          className="inline-flex items-center bg-[#0072BC] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#005A9C] transition-all duration-300"
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                        >
-                          <FaDownload className="mr-2" />
-                          Download Receipt
-                        </motion.button>
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <>
-                      <h2 className="text-xl font-semibold text-[#0072BC] mb-2">
-                        Top-up with Telebirr
-                      </h2>
-                      <p className="text-gray-600 text-sm mb-6">
-                        Enter an amount to top up your wallet for EV charging services.
-                      </p>
-                      <form onSubmit={handleSubmit} className="space-y-6">
-                        <div>
-                          <label className="block text-sm font-medium text-[#0072BC] mb-2">
-                            Top-up Amount (ETB)
-                          </label>
-                          <input
-                            type="text"
-                            name="amount"
-                            value={formData.amount}
-                            onChange={handleInputChange}
-                            placeholder="Enter amount (e.g., 100.00)"
-                            className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#8DC63F] focus:border-[#8DC63F] transition-all duration-200"
-                            required
-                          />
-                          {formData.amount && (
-                            <p className="text-xs text-gray-500 mt-1">
-                              You will be charged: {parseFloat(formData.amount || 0).toFixed(2)} ETB
-                            </p>
-                          )}
-                        </div>
-                        
-                        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                          <h4 className="text-sm font-medium text-[#0072BC] mb-2">Payment Method</h4>
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-[#8DC63F] rounded-lg flex items-center justify-center">
-                              <FaWallet className="text-white" />
-                            </div>
-                            <div>
-                              <p className="text-sm font-medium text-gray-800">Telebirr</p>
-                              <p className="text-xs text-gray-600">Secure mobile payment</p>
-                            </div>
+                          <div 
+                            className="w-14 h-14 rounded-full flex items-center justify-center"
+                            style={{ backgroundColor: colors.lemonGreen }}
+                          >
+                            <FaPaperPlane className="text-white text-xl" />
                           </div>
                         </div>
-
-                        <motion.button
-                          type="submit"
-                          className="w-full bg-[#0072BC] text-white rounded-lg py-3 text-sm font-semibold flex items-center justify-center space-x-2 hover:bg-[#005A9C] transition-all duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          disabled={!formData.amount || loading}
+                        
+                        <h2 
+                          className="text-2xl font-bold mb-3"
+                          style={{ color: colors.darkBlue }}
                         >
-                          {loading ? (
-                            <>
-                              <FaSpinner className="animate-spin" />
-                              <span>Processing...</span>
-                            </>
-                          ) : (
-                            <>
-                              <FaPaperPlane />
-                              <span>Proceed to Payment</span>
-                            </>
-                          )}
-                        </motion.button>
-                      </form>
-                    </>
-                  )}
-                </div>
+                          Top-up Initiated!
+                        </h2>
+                        <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                          You are being redirected to Telebirr to complete your payment of{' '}
+                          <span className="font-semibold" style={{ color: colors.darkBlue }}>
+                            {formData.amount} ETB
+                          </span>.
+                        </p>
+                        
+                        <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
+                          <motion.button
+                            onClick={() => navigate('/profile')}
+                            className="px-6 py-3 rounded-lg border font-medium transition-all duration-300"
+                            style={{ 
+                              borderColor: colors.darkBlue,
+                              color: colors.darkBlue
+                            }}
+                            whileHover={{ 
+                              scale: 1.02,
+                              backgroundColor: colors.darkBlue,
+                              color: colors.white
+                            }}
+                            whileTap={{ scale: 0.98 }}
+                          >
+                            Back to Profile
+                          </motion.button>
+                          <motion.button
+                            onClick={() => handleDownloadReceipt({})}
+                            className="px-6 py-3 rounded-lg font-medium transition-all duration-300 flex items-center justify-center"
+                            style={{ backgroundColor: colors.darkBlue, color: colors.white }}
+                            whileHover={{ scale: 1.02, backgroundColor: '#005A9C' }}
+                            whileTap={{ scale: 0.98 }}
+                          >
+                            <FaDownload className="mr-2" />
+                            Download Receipt
+                          </motion.button>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <>
+                        <h2 
+                          className="text-2xl font-bold mb-2"
+                          style={{ color: colors.darkBlue }}
+                        >
+                          Top-up with Telebirr
+                        </h2>
+                        <p className="text-gray-600 mb-8">
+                          Enter an amount to top up your wallet for EV charging services.
+                        </p>
+                        
+                        <form onSubmit={handleSubmit} className="space-y-8">
+                          <div>
+                            <label 
+                              className="block text-sm font-semibold mb-3"
+                              style={{ color: colors.darkBlue }}
+                            >
+                              Top-up Amount (ETB)
+                            </label>
+                            <div className="relative">
+                              <input
+                                type="text"
+                                name="amount"
+                                value={formData.amount}
+                                onChange={handleInputChange}
+                                placeholder="0.00"
+                                className="w-full bg-gray-50 border-2 rounded-xl p-4 text-lg font-semibold focus:outline-none transition-all duration-200"
+                                style={{ 
+                                  borderColor: formData.amount ? colors.lemonGreen : '#E5E7EB',
+                                  color: colors.darkBlue
+                                }}
+                                required
+                              />
+                              <div className="absolute right-4 top-1/2 transform -translate-y-1/2">
+                                <span className="text-gray-500 font-medium">ETB</span>
+                              </div>
+                            </div>
+                            
+                            {formData.amount && (
+                              <div className="mt-4 p-4 rounded-lg" style={{ backgroundColor: `${colors.lemonGreen}10` }}>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm text-gray-600">Amount to charge:</span>
+                                  <span className="text-lg font-bold" style={{ color: colors.darkBlue }}>
+                                    {parseFloat(formData.amount || 0).toFixed(2)} ETB
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Payment Method */}
+                          <div className="pt-6 border-t border-gray-100">
+                            <h4 
+                              className="text-sm font-semibold mb-4"
+                              style={{ color: colors.darkBlue }}
+                            >
+                              Payment Method
+                            </h4>
+                            <div 
+                              className="p-4 rounded-xl border-2 flex items-center"
+                              style={{ 
+                                backgroundColor: colors.white,
+                                borderColor: colors.darkBlue
+                              }}
+                            >
+                              <div 
+                                className="w-12 h-12 rounded-lg flex items-center justify-center mr-4"
+                                style={{ backgroundColor: colors.darkBlue }}
+                              >
+                                <FaWallet className="text-white text-xl" />
+                              </div>
+                              <div>
+                                <p className="font-medium" style={{ color: colors.darkBlue }}>
+                                  Telebirr
+                                </p>
+                                <p className="text-sm text-gray-500">Secure mobile payment platform</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <motion.button
+                            type="submit"
+                            className="w-full rounded-xl py-4 text-lg font-semibold flex items-center justify-center space-x-3 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                            style={{ 
+                              backgroundColor: colors.darkBlue,
+                              color: colors.white
+                            }}
+                            whileHover={{ scale: 1.02, boxShadow: '0 10px 25px rgba(0, 114, 188, 0.3)' }}
+                            whileTap={{ scale: 0.98 }}
+                            disabled={!formData.amount || loading}
+                          >
+                            {loading ? (
+                              <>
+                                <FaSpinner className="animate-spin" />
+                                <span>Processing...</span>
+                              </>
+                            ) : (
+                              <>
+                                <FaPaperPlane />
+                                <span>Proceed to Payment</span>
+                              </>
+                            )}
+                          </motion.button>
+                        </form>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
               </motion.div>
             </AnimatePresence>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Additional Information */}
+        {/* Footer Note - Potential Line */}
         <motion.div 
-          className="mt-6 bg-white rounded-2xl shadow-lg p-6 border border-gray-200"
+          className="mt-8 pt-6 border-t"
+          style={{ borderColor: colors.lemonGreen }}
           variants={itemVariants}
         >
-          <h3 className="text-lg font-semibold text-[#0072BC] mb-3">Top-up Information</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div className="text-center p-3 bg-[#F4F4F4] rounded-lg">
-              <p className="font-medium text-[#0072BC]">Instant Top-up</p>
-              <p className="text-gray-600">Funds added immediately after payment</p>
-            </div>
-            <div className="text-center p-3 bg-[#F4F4F4] rounded-lg">
-              <p className="font-medium text-[#0072BC]">24/7 Service</p>
-              <p className="text-gray-600">Available anytime</p>
-            </div>
-            <div className="text-center p-3 bg-[#F4F4F4] rounded-lg">
-              <p className="font-medium text-[#0072BC]">Secure Payment</p>
-              <p className="text-gray-600">Protected by Telebirr</p>
-            </div>
-          </div>
+          <p className="text-center text-sm text-gray-500 pb-12">
+            Your payment is securely processed by Telebirr. All transactions are encrypted and protected.
+          </p>
         </motion.div>
       </div>
     </motion.div>

@@ -12,7 +12,9 @@ import {
   FaList,
   FaPhone,
   FaQrcode,
-  FaLocationArrow, 
+  FaLocationArrow,
+  FaCar,
+  FaPlus,
 } from 'react-icons/fa';
 import api from '../services/api';
 
@@ -36,6 +38,13 @@ const Home = () => {
   const [isUserLoggedIn, setIsUserLoggedIn] = useState(true);
   const [walletBalance, setWalletBalance] = useState(0);
   const [userLocation, setUserLocation] = useState(null);
+  
+  // NEW STATES
+  const [vehicles, setVehicles] = useState([]);
+  const [selectedVehicle, setSelectedVehicle] = useState('');
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [newVehiclePlate, setNewVehiclePlate] = useState('');
+  const [chargingInProgress, setChargingInProgress] = useState(false);
 
   // Status mapping based on new API
   const statusMapping = {
@@ -100,6 +109,23 @@ const Home = () => {
           console.error('Failed to fetch wallet balance:', error);
         }
 
+        // Fetch user's vehicles
+        try {
+          const vehiclesResponse = await api.get('/miniapp-vehicle-profile');
+          if (vehiclesResponse.data.success) {
+            setVehicles(vehiclesResponse.data.vehicles || []);
+            // Set default vehicle (primary or first)
+            const primaryVehicle = vehiclesResponse.data.vehicles.find(v => v.is_primary);
+            if (primaryVehicle) {
+              setSelectedVehicle(primaryVehicle.id);
+            } else if (vehiclesResponse.data.vehicles.length > 0) {
+              setSelectedVehicle(vehiclesResponse.data.vehicles[0].id);
+            }
+          }
+        } catch (error) {
+          console.error('Failed to fetch vehicles:', error);
+        }
+
         // Fetch stations using new API endpoint
         try {
           const stationsResponse = await api.get('/miniapp-get-stations');
@@ -126,7 +152,7 @@ const Home = () => {
                     pricing: formatPricing(stationDetails?.tariffs),
                     facilities: stationDetails?.amenities || [],
                     image: `https://placehold.co/400x250/E0F2F1/047857?text=${encodeURIComponent(station.name || 'Station')}`,
-                    guns: formatGuns(station, stationDetails),
+                    guns: await formatGuns(station, stationDetails),
                     distance: station.distance_km || 0,
                     status: station.status || 'available',
                     max_power_kw: station.max_power_kw || 50,
@@ -215,17 +241,35 @@ const Home = () => {
       ).join(', ');
     };
 
-    const formatGuns = (station, stationDetails) => {
+    const formatGuns = async (station, stationDetails) => {
       if (!station) return [];
       
-      // Create guns array from station data
+      // Try to get connectors from station details first
+      if (stationDetails?.connectors && Array.isArray(stationDetails.connectors)) {
+        return stationDetails.connectors.map(connector => ({
+          id: connector.id,
+          connector_number: connector.connector_number || '1',
+          type: connector.connector_type?.includes('AC') ? 'AC' : 'DC',
+          power: connector.max_power_kw || station.max_power_kw || 50,
+          status: statusMapping[connector.status] || 'available',
+          connector: connector.connector_type || station.connector_type || 'CCS',
+          is_available: connector.is_available || connector.status === 'available',
+          qr_data: connector.qr_code?.qr_data || `CONNECTOR_${connector.id}`,
+          voltage: connector.voltage,
+          temperature_celsius: connector.temperature_celsius,
+        }));
+      }
+      
+      // Fallback to basic connector
       return [{
-        id: '1',
+        id: station.id + '_1',
+        connector_number: '1',
         type: station.connector_type?.includes('AC') ? 'AC' : 'DC',
         power: station.max_power_kw || 50,
         status: statusMapping[station.status] || 'available',
         connector: station.connector_type || 'CCS',
         is_available: station.status === 'available',
+        qr_data: stationDetails?.qr_code_data || `STATION_${station.id}`,
       }];
     };
 
@@ -241,12 +285,14 @@ const Home = () => {
       facilities: [],
       image: `https://placehold.co/400x250/E0F2F1/047857?text=${encodeURIComponent(station.name || 'Station')}`,
       guns: [{
-        id: '1',
+        id: station.id + '_1',
+        connector_number: '1',
         type: 'DC',
         power: station.max_power_kw || 50,
         status: statusMapping[station.status] || 'available',
         connector: station.connector_type || 'CCS',
         is_available: station.status === 'available',
+        qr_data: `STATION_${station.id}`,
       }],
       distance: station.distance_km || 0,
       qr_code_data: `STATION_${station.id}`,
@@ -329,6 +375,30 @@ const Home = () => {
     }
   }, [isUserLoggedIn]);
 
+  // NEW FUNCTIONS
+  const addNewVehicle = async () => {
+    if (!newVehiclePlate.trim()) return;
+    
+    try {
+      const response = await api.post('/miniapp-vehicle-profile', {
+        plate_number: newVehiclePlate.trim(),
+        make: 'Unknown',
+        model: 'Unknown',
+        is_primary: vehicles.length === 0
+      });
+      
+      if (response.data.success) {
+        setVehicles([...vehicles, response.data.vehicle]);
+        setSelectedVehicle(response.data.vehicle.id);
+        setNewVehiclePlate('');
+        setShowAddVehicle(false);
+      }
+    } catch (error) {
+      console.error('Failed to add vehicle:', error);
+      alert('Failed to add vehicle. Please try again.');
+    }
+  };
+
   const handleSearch = (e) => {
     const query = e.target.value.toLowerCase();
     setSearch(query);
@@ -397,14 +467,15 @@ const Home = () => {
     setFilters(newFilters);
     applyFilters(search, newFilters);
   };
+  
   const recenterToUser = () => {
-  if (map && userLocation) {
-    map.panTo(userLocation);
-    map.setZoom(15); // tweak zoom level if you want closer/further
-  } else {
-    console.warn('User location not available yet');
-  }
-};
+    if (map && userLocation) {
+      map.panTo(userLocation);
+      map.setZoom(15);
+    } else {
+      console.warn('User location not available yet');
+    }
+  };
 
   const toggleFavorite = (stationId) => {
     setFavorites((prev) => {
@@ -420,6 +491,11 @@ const Home = () => {
     setSelectedGun(gun);
     setSelectedStation(station);
     setActiveTab('chargingGuns');
+    // Reset selected vehicle when showing new gun
+    const primaryVehicle = vehicles.find(v => v.is_primary);
+    if (primaryVehicle) {
+      setSelectedVehicle(primaryVehicle.id);
+    }
   };
 
   const startCharging = async (gun, station) => {
@@ -434,10 +510,19 @@ const Home = () => {
       return;
     }
 
+    // Check if vehicle is selected
+    if (!selectedVehicle && vehicles.length > 0) {
+      alert('Please select a vehicle to start charging.');
+      return;
+    }
+
+    setChargingInProgress(true);
+    
     try {
-      // Start charging using new API endpoint
-      const response = await api.post('/miniapp-start-charging', {
-        qr_data: station.qr_code_data || `STATION_${station.id}`
+      // Use connector-specific endpoint
+      const response = await api.post('/miniapp-start-connector-charging', {
+        qr_data: gun.qr_data || `CONNECTOR_${gun.id}`,
+        vehicle_id: selectedVehicle || null
       });
 
       if (response.data.success) {
@@ -450,9 +535,13 @@ const Home = () => {
       console.error('Failed to start charging:', error);
       if (error.response?.data?.error === 'Insufficient wallet balance. Please top up your wallet.') {
         alert('Insufficient wallet balance. Please top up your wallet before charging.');
+      } else if (error.response?.data?.error?.includes('vehicle')) {
+        alert('Please select a valid vehicle to start charging.');
       } else {
         alert('Failed to start charging. Please try again.');
       }
+    } finally {
+      setChargingInProgress(false);
     }
   };
 
@@ -951,7 +1040,7 @@ const Home = () => {
                         >
                           <div>
                             <p className="font-semibold text-lg text-slate-950">
-                              Connector {gun.id}{' '}
+                              Connector {gun.connector_number}{' '}
                               <span className="text-sm font-normal text-gray-600">
                                 ({gun.connector}, {gun.power} kW)
                               </span>
@@ -1018,7 +1107,7 @@ const Home = () => {
           >
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-bold text-slate-950">
-                {selectedStation.name} - Connector {selectedGun.id}
+                {selectedStation.name} - Connector {selectedGun.connector_number}
               </h2>
               <button
                 onClick={() => setSelectedGun(null)}
@@ -1028,7 +1117,9 @@ const Home = () => {
                 <FaTimes className="text-lg" />
               </button>
             </div>
-            <div className="space-y-4 text-gray-700 text-base">
+            
+            {/* Connector Details */}
+            <div className="space-y-4 text-gray-700 text-base mb-6">
               <p className="flex items-center">
                 <FaChargingStation className="mr-3 text-lime-300" />
                 <span className="font-semibold text-slate-950">Charge Mode: {selectedGun.type}</span>
@@ -1056,15 +1147,90 @@ const Home = () => {
                 <span className="font-semibold text-slate-950">Pricing: {selectedStation.pricing}</span>
               </p>
             </div>
+
+            {/* Vehicle Selection */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                <FaCar className="inline mr-2" />
+                Select Vehicle (Optional)
+              </label>
+              
+              {vehicles.length > 0 ? (
+                <select
+                  value={selectedVehicle}
+                  onChange={(e) => setSelectedVehicle(e.target.value)}
+                  className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-lime-300"
+                >
+                  <option value="">No vehicle selected</option>
+                  {vehicles.map((vehicle) => (
+                    <option key={vehicle.id} value={vehicle.id}>
+                      {vehicle.plate_number} - {vehicle.make} {vehicle.model} {vehicle.is_primary ? '(Primary)' : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="text-center p-4 border border-dashed border-gray-300 rounded-lg">
+                  <p className="text-gray-600 mb-3">No vehicles registered yet</p>
+                  {!showAddVehicle ? (
+                    <button
+                      onClick={() => setShowAddVehicle(true)}
+                      className="px-4 py-2 bg-lime-100 text-lime-700 rounded-lg hover:bg-lime-200 transition-colors text-sm font-semibold flex items-center mx-auto"
+                    >
+                      <FaPlus className="mr-2" /> Add Vehicle
+                    </button>
+                  ) : (
+                    <div className="space-y-3">
+                      <input
+                        type="text"
+                        value={newVehiclePlate}
+                        onChange={(e) => setNewVehiclePlate(e.target.value)}
+                        placeholder="Enter plate number (e.g., AA-12345)"
+                        className="w-full p-2 border border-gray-300 rounded-lg"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={addNewVehicle}
+                          className="flex-1 px-4 py-2 bg-lime-500 text-white rounded-lg hover:bg-lime-600 transition-colors text-sm font-semibold"
+                        >
+                          Add
+                        </button>
+                        <button
+                          onClick={() => setShowAddVehicle(false)}
+                          className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-semibold"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {selectedVehicle && (
+                <p className="text-sm text-gray-600 mt-2">
+                  Selected: {vehicles.find(v => v.id === selectedVehicle)?.plate_number}
+                </p>
+              )}
+            </div>
+
             <div className="flex flex-col sm:flex-row gap-3 mt-6">
               <button
                 onClick={() => startCharging(selectedGun, selectedStation)}
+                disabled={!selectedGun.is_available || chargingInProgress}
                 className={`flex-1 px-6 py-3 bg-gradient-to-r from-lime-300 to-lime-200 text-slate-950 rounded-xl text-sm font-semibold shadow-md hover:from-lime-400 hover:to-lime-300 transition-colors flex items-center justify-center ${
-                  !selectedGun.is_available ? 'opacity-50 cursor-not-allowed' : ''
+                  !selectedGun.is_available || chargingInProgress ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
-                disabled={!selectedGun.is_available}
               >
-                <FaQrcode className="mr-2" /> Start Charging
+                {chargingInProgress ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-slate-950 mr-2"></div>
+                    Starting...
+                  </>
+                ) : (
+                  <>
+                    <FaQrcode className="mr-2" /> Start Charging
+                  </>
+                )}
               </button>
               <button
                 onClick={() => setSelectedGun(null)}
@@ -1073,6 +1239,13 @@ const Home = () => {
                 Back to Station Details
               </button>
             </div>
+            
+            {/* Help Text */}
+            <p className="text-xs text-gray-500 mt-4 text-center">
+              {selectedGun.is_available 
+                ? "You can start charging by scanning the connector's QR code or clicking Start Charging"
+                : "This connector is currently unavailable. Please select another connector."}
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
