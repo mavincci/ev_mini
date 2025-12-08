@@ -26,11 +26,11 @@ api.interceptors.response.use(
   (error) => {
     console.error('API Error:', error.response?.data || error.message);
     if (error.response?.status === 401) {
-      // Handle token expiration
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
-    }
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = '/auth/signin';
+}
+
     return Promise.reject(error);
   }
 );
@@ -65,6 +65,7 @@ export const miniappGetStationDetails = (params) => api.get('/miniapp-get-statio
 export const miniappGetConnectors = (params) => api.get('/miniapp-get-connectors', { params });
 
 // Charging Sessions
+
 export const miniappStartCharging = (data) => api.post('/miniapp-start-charging', data);
 export const miniappStartConnectorCharging = (data) => api.post('/miniapp-start-connector-charging', data);
 export const miniappStopCharging = (data) => api.post('/miniapp-stop-charging', data);
