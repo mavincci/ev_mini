@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BrowserQRCodeReader } from '@zxing/library';
-import { 
-  FaQrcode, 
-  FaCamera, 
-  FaCheckCircle, 
-  FaExclamationTriangle, 
-  FaRedo, 
-  FaBolt 
+import {
+  FaQrcode,
+  FaCamera,
+  FaCheckCircle,
+  FaExclamationTriangle,
+  FaRedo,
+  FaBolt
 } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { miniappStartConnectorCharging } from '../services/api';
@@ -25,41 +25,23 @@ const QRScan = () => {
 
   const navigate = useNavigate();
 
-  // Initialize reader and auto-start
-  useEffect(() => {
-    mountedRef.current = true;
+  // --- helpers --------------------------------------------------------
 
-    if (!codeReader.current) {
-      try {
-        codeReader.current = new BrowserQRCodeReader();
-        console.log('BrowserQRCodeReader initialized');
-      } catch (e) {
-        console.error('Failed to initialize QR reader:', e);
-        setError('Failed to initialize QR scanner.');
-      }
-    }
-
-    // small delay so layout settles
-    const timer = setTimeout(() => {
-      startScanner();
-    }, 300);
-
-    return () => {
-      console.log('QRScan cleanup');
-      mountedRef.current = false;
-      clearTimeout(timer);
-      cleanup();
-    };
-  }, []);
+  // Extract CONNECTOR_XXXX from any QR text (URL, JSON, bare text, etc.)
+  const extractConnectorCode = (text) => {
+    if (!text) return null;
+    const match = String(text).match(/CONNECTOR_[A-Za-z0-9\-_]+/);
+    return match ? match[0] : null;
+  };
 
   const cleanup = () => {
-    console.log('QRScan cleanup()');
-    if (codeReader.current) {
-      try {
-        codeReader.current.reset(); // this stops the camera stream managed by ZXing
-      } catch (e) {
-        console.warn('Error resetting QR reader:', e);
+    console.log('[QR] cleanup()');
+    try {
+      if (codeReader.current) {
+        codeReader.current.reset(); // stops ZXing & camera stream
       }
+    } catch (e) {
+      console.warn('[QR] error resetting reader:', e);
     }
 
     if (videoRef.current) {
@@ -67,7 +49,7 @@ const QRScan = () => {
         videoRef.current.pause();
         videoRef.current.srcObject = null;
       } catch (e) {
-        console.warn('Error clearing video element:', e);
+        console.warn('[QR] error clearing video element:', e);
       }
     }
 
@@ -82,11 +64,11 @@ const QRScan = () => {
       return;
     }
     if (isScanning || scannedData) {
-      console.log('Scanner already running or QR already scanned');
+      console.log('[QR] startScanner skipped (isScanning or scannedData present)');
       return;
     }
 
-    console.log('Starting scanner…');
+    console.log('[QR] Starting scanner…');
     setError(null);
     setIsScanning(true);
     setCameraReady(false);
@@ -96,45 +78,63 @@ const QRScan = () => {
         {
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 640 },
-            height: { ideal: 480 }
+            // higher res → better for dense connector QRs
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
           }
         },
         videoRef.current,
         (result, err) => {
           if (!mountedRef.current) return;
 
-          // As soon as we see frames, mark camera as ready
           if (!cameraReady) {
             setCameraReady(true);
           }
 
           if (result) {
-            console.log('QR Code detected:', result.text);
-            const qrText = result.text.trim();
+            const rawText = (result.text || '').trim();
+            console.log('[QR] Raw decode result:', rawText);
 
-            if (!qrText.startsWith('CONNECTOR_')) {
+            // Try to find a CONNECTOR_ code anywhere in the payload
+            const connectorCode = extractConnectorCode(rawText);
+
+            if (!connectorCode) {
+              // We *did* decode something, but it's not a connector QR.
+              // Show error & stop scanning (user can retry).
+              console.log('[QR] Non-connector QR decoded:', rawText);
+              cleanup();
               setError(
-                'Invalid QR code. Please scan a connector QR code (starts with CONNECTOR_).'
+                'This QR code is not a connector. Please scan the QR code on the charging connector (contains CONNECTOR_).'
               );
-              setIsScanning(false);
-              // Let user retry
               return;
             }
 
-            // Stop further decoding
+            // Got a valid connector code → stop scanner and process
+            console.log('[QR] Valid connector QR detected:', connectorCode);
             cleanup();
-            setScannedData(qrText);
+            setScannedData(connectorCode);
+            return;
           }
 
-          // Non-"no code found" errors
-          if (err && !String(err.message || err).includes('NotFoundException')) {
-            console.log('Scan error:', err.message || err.name || err);
+          if (err) {
+            const msg = String(err.message || err.name || err);
+
+            // These are normal while scanning; ignore them
+            if (
+              msg.includes('NotFoundException') ||
+              msg.includes('ChecksumException') ||
+              msg.includes('FormatException') ||
+              msg.includes('Dimensions could be not found')
+            ) {
+              return;
+            }
+
+            console.log('[QR] Unexpected scan error:', msg);
           }
         }
       );
     } catch (err) {
-      console.error('Camera/decoder error:', err);
+      console.error('[QR] Camera / decodeFromConstraints error:', err);
       if (!mountedRef.current) return;
 
       if (err.name === 'NotAllowedError') {
@@ -150,77 +150,137 @@ const QRScan = () => {
     }
   };
 
-  // Handle QR processing (start connector charging)
+  // --- lifecycle ------------------------------------------------------
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    if (!codeReader.current) {
+      try {
+        // You can play with delayBetweenScanAttempts if you want it even snappier
+        codeReader.current = new BrowserQRCodeReader();
+        console.log('[QR] BrowserQRCodeReader initialized');
+      } catch (e) {
+        console.error('[QR] Failed to initialize QR reader:', e);
+        setError('Failed to initialize QR scanner.');
+      }
+    }
+
+    const timer = setTimeout(() => {
+      startScanner();
+    }, 300);
+
+    return () => {
+      console.log('[QR] unmount cleanup');
+      mountedRef.current = false;
+      clearTimeout(timer);
+      cleanup();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // --- process decoded connector code --------------------------------
+
   useEffect(() => {
     const processQRCode = async () => {
       if (!scannedData || processing || !mountedRef.current) return;
 
-      console.log('Processing QR code:', scannedData);
+      console.log('[QR] Processing connector QR:', scannedData);
       setProcessing(true);
       setError(null);
 
+      // 20s timeout in case backend hangs
+      const timeoutId = setTimeout(() => {
+        if (!mountedRef.current) return;
+        console.warn('[QR] miniappStartConnectorCharging timed out');
+        setProcessing(false);
+        setScannedData(null);
+        setError('Request timed out. Please check your connection and try again.');
+      }, 20000);
+
       try {
         const response = await miniappStartConnectorCharging({
-          qr_data: scannedData,
+          // according to docs: "CONNECTOR_uuid"
+          qr_data: scannedData
         });
 
-        console.log('miniappStartConnectorCharging response:', response.data);
+        clearTimeout(timeoutId);
+        if (!mountedRef.current) return;
 
-        if (response.data.success) {
-          const session = response.data.session;
-          const sessionData = {
-            sessionId: session.session_id,
-            connectorId: session.connector_id,
-            stationId: session.station_id,
-            connectorNumber: session.connector_number,
-            stationName: session.station_name,
-            stationLocation: session.station_location,
-          };
+        console.log('[QR] miniappStartConnectorCharging response:', response?.data);
+        const data = response?.data;
 
-          // Navigate to charging detail
-          navigate(`/charging-detail/${session.session_id}`, {
-            state: { sessionData },
-          });
-        } else {
-          throw new Error(response.data.error || 'Failed to start charging');
+        if (!data) {
+          throw new Error('No response from server.');
         }
+
+        if (!data.success) {
+          throw new Error(data.error || 'Failed to start charging.');
+        }
+
+        if (!data.session || !data.session.session_id) {
+          throw new Error('Missing session information in response.');
+        }
+
+        const session = data.session;
+
+        const sessionData = {
+          sessionId: session.session_id,
+          connectorId: session.connector_id,
+          stationId: session.station_id,
+          connectorNumber: session.connector_number,
+          connectorType: session.connector_type,
+          stationName: session.station_name,
+          stationLocation: session.station_location
+        };
+
+        console.log('[QR] Navigating to charging-detail with session:', sessionData);
+
+        navigate(`/charging-detail/${session.session_id}`, {
+          state: { sessionData }
+        });
       } catch (err) {
-        console.error('Processing error:', err);
+        clearTimeout(timeoutId);
+        if (!mountedRef.current) return;
+
+        console.error('[QR] Error while starting charging session:', err);
 
         let errorMessage = 'Failed to start charging. ';
-        if (err.response?.data?.error) {
-          const serverError = err.response.data.error;
+        const serverError =
+          err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          err?.message;
+
+        if (serverError) {
           if (serverError.includes('Invalid or inactive QR code')) {
             errorMessage =
               'Invalid or inactive QR code. Please scan a valid connector QR code.';
           } else if (serverError.includes('Insufficient wallet balance')) {
             errorMessage =
-              'Insufficient wallet balance. Please top up your wallet.';
+              'Insufficient wallet balance. Please top up your wallet and try again.';
           } else {
             errorMessage += serverError;
           }
-        } else {
-          errorMessage += err.message || 'Please try again.';
         }
 
         setError(errorMessage);
         setScannedData(null);
         setProcessing(false);
-
-        // Let the user manually restart the scanner
       }
     };
 
     processQRCode();
   }, [scannedData, processing, navigate]);
 
+  // --- UI handlers ----------------------------------------------------
+
   const handleRetry = () => {
+    console.log('[QR] handleRetry');
     cleanup();
     setError(null);
     setScannedData(null);
     setProcessing(false);
 
-    // restart scanner
     setTimeout(() => {
       if (mountedRef.current) {
         startScanner();
@@ -229,9 +289,12 @@ const QRScan = () => {
   };
 
   const handleCancel = () => {
+    console.log('[QR] handleCancel');
     cleanup();
-    navigate('/'); // go back to home/dashboard
+    navigate('/');
   };
+
+  // --- render ---------------------------------------------------------
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
@@ -260,9 +323,11 @@ const QRScan = () => {
           <div className="text-center p-6 bg-emerald-50 rounded-xl border border-emerald-200">
             <FaCheckCircle className="text-4xl text-emerald-500 mx-auto mb-4" />
             <p className="text-xl font-semibold text-emerald-700 mb-2">
-              QR Code Scanned!
+              Connector QR Scanned!
             </p>
-            <p className="text-gray-600 mb-4">Starting charging session...</p>
+            <p className="text-gray-600 mb-4">
+              Starting charging session. Please wait…
+            </p>
             <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
           </div>
         ) : (
@@ -280,10 +345,10 @@ const QRScan = () => {
                 <div className="absolute inset-0 bg-black bg-opacity-70 flex flex-col items-center justify-center">
                   <FaCamera className="text-4xl text-white mb-3 animate-pulse" />
                   <p className="text-white font-semibold mb-2">
-                    Initializing camera...
+                    Initializing camera…
                   </p>
                   <p className="text-xs text-gray-300">
-                    If this takes too long, tap “Restart Scanner”.
+                    If this takes too long, tap &quot;Restart Scanner&quot;.
                   </p>
                 </div>
               )}
@@ -297,10 +362,11 @@ const QRScan = () => {
 
             <div className="mt-6 text-center">
               <p className="text-gray-700 mb-4">
-                Point your camera at the connector QR code to scan.
+                Point your camera at the QR code on the{' '}
+                <span className="font-semibold">connector</span>.
                 <br />
                 <span className="text-sm text-gray-500">
-                  QR codes start with &quot;CONNECTOR_&quot;
+                  The code contains text like &quot;CONNECTOR_…&quot;
                 </span>
               </p>
 
@@ -308,8 +374,9 @@ const QRScan = () => {
                 <div className="flex items-center">
                   <FaBolt className="text-blue-500 mr-2" />
                   <p className="text-sm text-blue-700">
-                    Scan the QR code on the charging connector, not the
-                    station.
+                    For best results, keep the QR inside the frame and avoid
+                    glare. You don’t need to touch the screen – it will scan
+                    automatically.
                   </p>
                 </div>
               </div>
@@ -325,6 +392,7 @@ const QRScan = () => {
                 <button
                   onClick={handleCancel}
                   className="px-5 py-2 bg-gray-800 text-white rounded-full font-medium hover:bg-gray-900 transition-colors"
+                  disabled={processing}
                 >
                   Cancel
                 </button>
